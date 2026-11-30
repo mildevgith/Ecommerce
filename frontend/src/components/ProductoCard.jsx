@@ -72,7 +72,6 @@ export default function ProductoCard({ producto }) {
           </div>
         </div>
 
-        {/* Mensaje cuando se intenta agregar un producto sin stock o se supera el límite */}
         {stockError && stockError.includes(producto.nombre) && (
           <div className="mt-3 flex items-center justify-between rounded-lg bg-red-50 border border-red-300 px-3 py-2 text-xs text-red-700">
             <span>{stockError}</span>

@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import api from "../axios"; // Tu instancia configurada de Axios
+import api from "../axios";
 import { useCart } from "../context/CartContext";
 
 export default function Carrito() {
@@ -28,28 +28,20 @@ export default function Carrito() {
   } = useCart();
   const navigate = useNavigate();
 
-  // Estados reales para cupones y validación
   const [couponCode, setCouponCode] = useState("");
-  const [appliedCoupon, setAppliedCoupon] = useState(null); // { codigo, descuento }
+  const [appliedCoupon, setAppliedCoupon] = useState(null);
   const [couponLoading, setCouponLoading] = useState(false);
   const [couponStatus, setCouponStatus] = useState({ type: "", text: "" });
 
-  // Cálculo del subtotal base
   const subtotal = cart.reduce(
     (acc, item) => acc + item.precio * item.cantidad,
     0
   );
 
-  // Regla de envío real para Cali (Gratis > $150.000, de lo contrario $8.000)
   const costoEnvio = subtotal >= 150000 || subtotal === 0 ? 0 : 8000;
-
-  // Descuento real aplicado
   const descuentoMonto = appliedCoupon ? appliedCoupon.descuento : 0;
-
-  // Total final real
   const totalFinal = Math.max(0, subtotal + costoEnvio - descuentoMonto);
 
-  // Validación real de cupón con la base de datos de Django
   const handleApplyCoupon = async (e) => {
     e.preventDefault();
     if (!couponCode.trim()) return;
@@ -86,7 +78,6 @@ export default function Carrito() {
     setCouponStatus({ type: "", text: "" });
   };
 
-  // Redirección real al proceso de pago pasando el estado final
   const handleProceedToCheckout = () => {
     navigate("/checkout", {
       state: {
@@ -105,25 +96,26 @@ export default function Carrito() {
   return (
     <div className="pt-24 pb-16 md:pt-32 md:pb-24 px-4 sm:px-6 min-h-screen bg-slate-50/60 text-slate-900 selection:bg-orange-200">
       <div className="max-w-6xl mx-auto">
-
-        {/* ENCABEZADO */}
         <div className="flex flex-col items-center mb-10 md:mb-14">
           <div className="bg-[#DE6E28]/15 p-4 rounded-2xl mb-3.5 border border-[#DE6E28]/30 shadow-xs">
             <ShoppingBag className="text-[#DE6E28] w-7 h-7 md:w-9 md:h-9" />
           </div>
-          <h2 className="text-3xl md:text-4xl font-black text-[#242A57] tracking-tight">Tu Carrito de Compras</h2>
+          <h2 className="text-3xl md:text-4xl font-black text-[#242A57] tracking-tight">
+            Tu Carrito de Compras
+          </h2>
           <p className="text-slate-500 text-sm md:text-base font-medium mt-1 text-center">
             Revisa tus productos y asegura la cadena de frío para tu hogar o negocio.
           </p>
         </div>
 
         {cart.length === 0 ? (
-          /* ESTADO VACÍO */
           <div className="max-w-xl mx-auto text-center bg-white border border-slate-100 py-16 px-8 rounded-3xl shadow-xl shadow-slate-200/50">
             <div className="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-4 text-slate-400">
               <ShoppingBag size={28} />
             </div>
-            <h3 className="text-xl font-black text-[#242A57] mb-2">Tu carrito está vacío</h3>
+            <h3 className="text-xl font-black text-[#242A57] mb-2">
+              Tu carrito está vacío
+            </h3>
             <p className="text-sm text-slate-500 font-medium mb-8">
               Aún no has agregado productos del mar a tu pedido.
             </p>
@@ -135,10 +127,7 @@ export default function Carrito() {
             </Link>
           </div>
         ) : (
-          /* GRID PRINCIPAL */
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-
-            {/* LISTA DE PRODUCTOS */}
             <div className="lg:col-span-7 bg-white shadow-xl shadow-slate-200/50 rounded-3xl p-6 md:p-8 border border-slate-100">
               <div className="flex justify-between items-center mb-6 border-b border-slate-100 pb-4">
                 <h3 className="font-black text-slate-800 text-base flex items-center gap-2">
@@ -148,6 +137,7 @@ export default function Carrito() {
                   </span>
                 </h3>
                 <button
+                  type="button"
                   onClick={clearCart}
                   className="text-rose-500 text-xs font-bold flex items-center gap-1.5 bg-rose-50 px-3 py-1.5 rounded-xl hover:bg-rose-100 transition-colors"
                 >
@@ -155,7 +145,6 @@ export default function Carrito() {
                 </button>
               </div>
 
-              {/* AVISO DE LÍMITE / FALTA DE STOCK */}
               {stockError && (
                 <div className="mb-6 flex items-center justify-between gap-3 rounded-2xl bg-rose-50 border border-rose-200 px-4 py-3 text-xs font-bold text-rose-700">
                   <div className="flex items-center gap-2">
@@ -206,7 +195,8 @@ export default function Carrito() {
                             </p>
                             {maxStock !== null && (
                               <p className="text-[11px] text-slate-400 font-medium mt-0.5">
-                                Disponible: {maxStock} {maxStock === 1 ? "unidad" : "unidades"}
+                                Disponible: {maxStock}{" "}
+                                {maxStock === 1 ? "unidad" : "unidades"}
                               </p>
                             )}
                           </div>
@@ -271,7 +261,6 @@ export default function Carrito() {
               </div>
             </div>
 
-            {/* RESUMEN Y CUPÓN REAL */}
             <div className="lg:col-span-5 bg-white shadow-xl shadow-slate-200/50 rounded-3xl p-6 md:p-8 border border-slate-100 lg:sticky lg:top-28">
               <h3 className="font-black text-xl text-[#242A57] mb-6 pb-3 border-b border-slate-100 flex items-center justify-between">
                 <span>Resumen del Pedido</span>
@@ -281,7 +270,9 @@ export default function Carrito() {
               <div className="space-y-4 text-sm font-medium text-slate-600 mb-6">
                 <div className="flex justify-between">
                   <span>Subtotal productos:</span>
-                  <span className="text-slate-800 font-bold">${subtotal.toLocaleString("es-CO")}</span>
+                  <span className="text-slate-800 font-bold">
+                    ${subtotal.toLocaleString("es-CO")}
+                  </span>
                 </div>
 
                 <div className="flex justify-between items-center">
@@ -295,7 +286,9 @@ export default function Carrito() {
                         : "text-slate-800 font-bold"
                     }
                   >
-                    {costoEnvio === 0 ? "¡Gratis!" : `$${costoEnvio.toLocaleString("es-CO")}`}
+                    {costoEnvio === 0
+                      ? "¡Gratis!"
+                      : `$${costoEnvio.toLocaleString("es-CO")}`}
                   </span>
                 </div>
 
@@ -310,12 +303,13 @@ export default function Carrito() {
 
                 {subtotal < 150000 && (
                   <p className="text-xs text-orange-600 bg-orange-50 p-3 rounded-2xl font-medium border border-orange-100 leading-relaxed">
-                    💡 ¡Agrega <strong>${(150000 - subtotal).toLocaleString("es-CO")}</strong> más en productos para obtener <strong>envío gratis</strong>!
+                    💡 ¡Agrega{" "}
+                    <strong>${(150000 - subtotal).toLocaleString("es-CO")}</strong>{" "}
+                    más en productos para obtener <strong>envío gratis</strong>!
                   </p>
                 )}
               </div>
 
-              {/* FORMULARIO REAL DE CUPÓN CONECTADO A DJANGO */}
               <div className="mb-6 bg-slate-50 p-4 rounded-2xl border border-slate-100">
                 <label className="block text-xs font-black text-slate-700 uppercase tracking-wider mb-2">
                   ¿Tienes un cupón de descuento?
@@ -332,7 +326,9 @@ export default function Carrito() {
                         <input
                           type="text"
                           value={couponCode}
-                          onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
+                          onChange={(e) =>
+                            setCouponCode(e.target.value.toUpperCase())
+                          }
                           placeholder="Ej: EXPO2026"
                           disabled={couponLoading}
                           className="w-full pl-10 pr-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-bold uppercase tracking-wider focus:outline-none focus:border-[#DE6E28] transition-colors"
@@ -343,15 +339,27 @@ export default function Carrito() {
                         disabled={couponLoading || !couponCode.trim()}
                         className="bg-[#242A57] hover:bg-[#DE6E28] text-white px-4 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider transition-colors disabled:opacity-50 flex items-center justify-center shrink-0"
                       >
-                        {couponLoading ? <Loader2 size={16} className="animate-spin" /> : "Aplicar"}
+                        {couponLoading ? (
+                          <Loader2 size={16} className="animate-spin" />
+                        ) : (
+                          "Aplicar"
+                        )}
                       </button>
                     </div>
 
                     {couponStatus.text && (
-                      <div className={`flex items-center gap-1.5 text-xs font-semibold mt-2 ${
-                        couponStatus.type === "success" ? "text-emerald-600" : "text-rose-500"
-                      }`}>
-                        {couponStatus.type === "success" ? <CheckCircle2 size={14} /> : <XCircle size={14} />}
+                      <div
+                        className={`flex items-center gap-1.5 text-xs font-semibold mt-2 ${
+                          couponStatus.type === "success"
+                            ? "text-emerald-600"
+                            : "text-rose-500"
+                        }`}
+                      >
+                        {couponStatus.type === "success" ? (
+                          <CheckCircle2 size={14} />
+                        ) : (
+                          <XCircle size={14} />
+                        )}
                         <span>{couponStatus.text}</span>
                       </div>
                     )}
@@ -362,6 +370,7 @@ export default function Carrito() {
                       Cupón <strong>{appliedCoupon.codigo}</strong> aplicado
                     </span>
                     <button
+                      type="button"
                       onClick={handleRemoveCoupon}
                       className="text-rose-600 hover:text-rose-800 text-xs font-bold underline"
                     >
@@ -371,7 +380,6 @@ export default function Carrito() {
                 )}
               </div>
 
-              {/* TOTAL FINAL REAL */}
               <div className="pt-4 border-t-2 border-dashed border-slate-100 mb-8">
                 <div className="flex justify-between items-center">
                   <span className="text-slate-500 font-black text-sm uppercase tracking-wider">
@@ -384,9 +392,9 @@ export default function Carrito() {
                 </div>
               </div>
 
-              {/* BOTÓN REAL PARA FINALIZAR COMPRA */}
               <div className="flex flex-col gap-3.5">
                 <button
+                  type="button"
                   onClick={handleProceedToCheckout}
                   className="w-full text-center bg-[#DE6E28] hover:bg-[#c55d1f] text-white font-black px-6 py-4 rounded-2xl shadow-lg shadow-orange-500/25 text-sm flex items-center justify-center gap-2.5 transition-all transform hover:scale-[1.01]"
                 >
@@ -399,9 +407,7 @@ export default function Carrito() {
                   Seguir Comprando
                 </Link>
               </div>
-
             </div>
-
           </div>
         )}
       </div>
