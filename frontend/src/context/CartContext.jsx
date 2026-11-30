@@ -2,11 +2,12 @@ import { createContext, useContext, useEffect, useState } from 'react';
 
 const CartContext = createContext();
 
-// Helper para obtener el stock disponible sin romper si el campo viene vacío o con otro nombre
+// Lee el campo `stock` del modelo Django (con respaldo por si llega con otro nombre)
 const getAvailableStock = (item) => {
     const rawStock = item?.stock ?? item?.stock_disponible ?? item?.cantidad_disponible;
+    if (rawStock === null || rawStock === undefined || rawStock === '') return null;
     const parsed = Number(rawStock);
-    return Number.isFinite(parsed) ? parsed : null; // null si el producto no envía campo de stock
+    return Number.isFinite(parsed) ? parsed : null;
 };
 
 export const CartProvider = ({ children }) => {
@@ -22,78 +23,91 @@ export const CartProvider = ({ children }) => {
     const [stockError, setStockError] = useState('');
 
     useEffect(() => {
-        localStorage.setItem('expomarket_cart', JSON.stringify(cart));
+        try {
+            localStorage.setItem('expomarket_cart', JSON.stringify(cart));
+        } catch {
+            // Ignora errores de cuota o almacenamiento bloqueado
+        }
     }, [cart]);
 
     const clearStockError = () => setStockError('');
 
     // Función para añadir productos validando stock
     const addToCart = (product) => {
-        const maxStock = getAvailableStock(product);
+        const productStock = getAvailableStock(product);
+        const existingItem = cart.find((item) => item.id === product.id);
+        const effectiveStock = productStock ?? getAvailableStock(existingItem);
 
-        if (maxStock !== null && maxStock <= 0) {
+        if (effectiveStock !== null && effectiveStock <= 0) {
             setStockError(`"${product.nombre || 'Este producto'}" no tiene stock disponible.`);
             return false;
         }
 
-        let added = false;
-
-        setCart((prevCart) => {
-            const existingItem = prevCart.find((item) => item.id === product.id);
-            const itemStock = maxStock ?? getAvailableStock(existingItem);
-
-            if (existingItem) {
-                const nextQty = existingItem.cantidad + 1;
-                if (itemStock !== null && nextQty > itemStock) {
-                    setStockError(`Solo hay ${itemStock} unidad(es) disponible(s) de "${existingItem.nombre || product.nombre || 'este producto'}".`);
-                    return prevCart;
-                }
-                setStockError('');
-                added = true;
-                return prevCart.map((item) =>
-                    item.id === product.id
-                        ? { ...item, cantidad: nextQty, stock: itemStock ?? item.stock }
-                        : item
+        if (existingItem) {
+            const nextQty = existingItem.cantidad + 1;
+            if (effectiveStock !== null && nextQty > effectiveStock) {
+                setStockError(
+                    `Solo hay ${effectiveStock} unidad(es) disponible(s) de "${existingItem.nombre || product.nombre || 'este producto'}".`
                 );
+                return false;
             }
 
             setStockError('');
-            added = true;
-            return [...prevCart, { ...product, cantidad: 1 }];
-        });
+            setCart((prevCart) =>
+                prevCart.map((item) =>
+                    item.id === product.id
+                        ? {
+                              ...item,
+                              ...product,
+                              stock: effectiveStock ?? item.stock,
+                              cantidad: nextQty,
+                          }
+                        : item
+                )
+            );
+            return true;
+        }
 
-        return added;
+        setStockError('');
+        setCart((prevCart) => [
+            ...prevCart,
+            { ...product, stock: effectiveStock ?? product.stock, cantidad: 1 },
+        ]);
+        return true;
     };
 
     // Función para sumar o restar cantidad validando el stock máximo
     const updateQuantity = (id, amount) => {
+        const targetItem = cart.find((item) => item.id === id);
+        if (!targetItem) return;
+
+        const nextQty = targetItem.cantidad + amount;
+
+        if (nextQty < 1) {
+            setStockError('');
+            setCart((prevCart) =>
+                prevCart.map((item) => (item.id === id ? { ...item, cantidad: 1 } : item))
+            );
+            return;
+        }
+
+        if (amount > 0) {
+            const maxStock = getAvailableStock(targetItem);
+            if (maxStock !== null && maxStock <= 0) {
+                setStockError(`"${targetItem.nombre || 'Este producto'}" no tiene stock disponible.`);
+                return;
+            }
+            if (maxStock !== null && nextQty > maxStock) {
+                setStockError(
+                    `Solo hay ${maxStock} unidad(es) disponible(s) de "${targetItem.nombre || 'este producto'}".`
+                );
+                return;
+            }
+        }
+
+        setStockError('');
         setCart((prevCart) =>
-            prevCart.map((item) => {
-                if (item.id !== id) return item;
-
-                const nextQty = item.cantidad + amount;
-
-                // Si intenta restar por debajo de 1, lo mantiene en 1 (o usa removeFromCart para eliminar)
-                if (nextQty < 1) {
-                    return { ...item, cantidad: 1 };
-                }
-
-                // Si intenta aumentar, valida contra el stock disponible
-                if (amount > 0) {
-                    const maxStock = getAvailableStock(item);
-                    if (maxStock !== null && maxStock <= 0) {
-                        setStockError(`"${item.nombre || 'Este producto'}" no tiene stock disponible.`);
-                        return item;
-                    }
-                    if (maxStock !== null && nextQty > maxStock) {
-                        setStockError(`Solo hay ${maxStock} unidad(es) disponible(s) de "${item.nombre || 'este producto'}".`);
-                        return item;
-                    }
-                }
-
-                setStockError('');
-                return { ...item, cantidad: nextQty };
-            })
+            prevCart.map((item) => (item.id === id ? { ...item, cantidad: nextQty } : item))
         );
     };
 
