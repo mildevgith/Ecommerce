@@ -318,14 +318,14 @@ def eliminar_tildes(cadena):
     return ''.join((c for c in unicodedata.normalize('NFD', cadena) if unicodedata.category(c) != 'Mn'))
 
 
-class ProductCatalogViewSet(viewsets.ModelViewSet):
-    queryset = TiendaProducto.objects.all().order_by('-id')
+class ProductCatalogViewSet(viewsets.ReadOnlyModelViewSet):
+    queryset = TiendaProducto.objects.select_related('categoria').all().order_by('-id')
     serializer_class = TiendaProductoSerializer
     permission_classes = [AllowAny]
     pagination_class = CatalogoPagination
 
     def get_queryset(self):
-        queryset = self.queryset
+        queryset = super().get_queryset()
 
         categoria_id = self.request.query_params.get('categoria', None)
         if categoria_id:
@@ -354,12 +354,11 @@ class ProductCatalogViewSet(viewsets.ModelViewSet):
     @action(detail=False, methods=['get'], url_path='recomendados', permission_classes=[AllowAny])
     def recomendados(self, request):
         try:
-            productos = TiendaProducto.objects.filter(es_destacado=True)[:4]
+            productos = TiendaProducto.objects.select_related('categoria').filter(es_destacado=True)[:4]
             if not productos.exists():
-                productos = TiendaProducto.objects.all().order_by('-id')[:4]
+                productos = TiendaProducto.objects.select_related('categoria').all().order_by('-id')[:4]
             serializer = self.get_serializer(productos, many=True)
             return Response(serializer.data, status=status.HTTP_200_OK)
-
         except Exception as e:
             return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
@@ -367,36 +366,9 @@ class ProductCatalogViewSet(viewsets.ModelViewSet):
     def ofertas(self, request):
         try:
             self.pagination_class = None
-            productos = TiendaProducto.objects.filter(en_oferta=True).order_by('-id')
-            serializer = self.get_serializer(productos, many=True)
-
-            return Response(serializer.data, status=status.HTTP_200_OK)
-
-        except Exception as e:
-            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
-
-    @action(detail=False, methods=['get'], url_path='recomendados', permission_classes=[AllowAny])
-    def recomendados(self, request):
-        try:
-            productos = TiendaProducto.objects.filter(es_destacado=True)[:4]
-            if not productos.exists():
-                productos = TiendaProducto.objects.all().order_by('-id')[:4]
+            productos = TiendaProducto.objects.select_related('categoria').filter(en_oferta=True).order_by('-id')
             serializer = self.get_serializer(productos, many=True)
             return Response(serializer.data, status=status.HTTP_200_OK)
-
-        except Exception as e:
-            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
-
-
-    @action(detail=False, methods=['get'], url_path='ofertas', permission_classes=[AllowAny])
-    def ofertas(self, request):
-        try:
-            self.pagination_class = None
-            productos = TiendaProducto.objects.filter(en_oferta=True).order_by('-id')
-            serializer = self.get_serializer(productos, many=True)
-
-            return Response(serializer.data, status=status.HTTP_200_OK)
-
         except Exception as e:
             return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
