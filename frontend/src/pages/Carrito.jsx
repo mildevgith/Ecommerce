@@ -18,7 +18,14 @@ import api from "../axios"; // Tu instancia configurada de Axios
 import { useCart } from "../context/CartContext";
 
 export default function Carrito() {
-  const { cart, updateQuantity, removeFromCart, clearCart } = useCart();
+  const {
+    cart,
+    updateQuantity,
+    removeFromCart,
+    clearCart,
+    stockError,
+    clearStockError,
+  } = useCart();
   const navigate = useNavigate();
 
   // Estados reales para cupones y validación
@@ -148,75 +155,119 @@ export default function Carrito() {
                 </button>
               </div>
 
-              <div className="space-y-6">
-                {cart.map((item) => (
-                  <div
-                    key={item.id}
-                    className="flex flex-col sm:flex-row items-start sm:items-center gap-4 border-b border-slate-100 pb-6 last:border-0 last:pb-0"
+              {/* AVISO DE LÍMITE / FALTA DE STOCK */}
+              {stockError && (
+                <div className="mb-6 flex items-center justify-between gap-3 rounded-2xl bg-rose-50 border border-rose-200 px-4 py-3 text-xs font-bold text-rose-700">
+                  <div className="flex items-center gap-2">
+                    <XCircle size={16} className="shrink-0 text-rose-600" />
+                    <span>{stockError}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={clearStockError}
+                    className="text-rose-800 underline shrink-0"
                   >
-                    <img
-                      src={item.imagen}
-                      alt={item.nombre}
-                      className="w-24 h-24 object-cover rounded-2xl shadow-sm border border-slate-100 shrink-0"
-                    />
+                    Cerrar
+                  </button>
+                </div>
+              )}
 
-                    <div className="flex-1 w-full flex flex-col justify-between">
-                      <div className="flex justify-between items-start gap-2">
-                        <div>
-                          <h4 className="font-black text-slate-800 text-base line-clamp-1">
-                            {item.nombre}
-                          </h4>
-                          <p className="text-[#DE6E28] font-black text-sm mt-0.5">
-                            ${item.precio?.toLocaleString("es-CO")}{" "}
-                            <span className="text-slate-400 font-normal text-xs">
-                              / Unid
+              <div className="space-y-6">
+                {cart.map((item) => {
+                  const maxStock =
+                    item?.stock !== undefined && item?.stock !== null
+                      ? Number(item.stock)
+                      : null;
+                  const reachedMaxStock =
+                    maxStock !== null && item.cantidad >= maxStock;
+
+                  return (
+                    <div
+                      key={item.id}
+                      className="flex flex-col sm:flex-row items-start sm:items-center gap-4 border-b border-slate-100 pb-6 last:border-0 last:pb-0"
+                    >
+                      <img
+                        src={item.imagen}
+                        alt={item.nombre}
+                        className="w-24 h-24 object-cover rounded-2xl shadow-sm border border-slate-100 shrink-0"
+                      />
+
+                      <div className="flex-1 w-full flex flex-col justify-between">
+                        <div className="flex justify-between items-start gap-2">
+                          <div>
+                            <h4 className="font-black text-slate-800 text-base line-clamp-1">
+                              {item.nombre}
+                            </h4>
+                            <p className="text-[#DE6E28] font-black text-sm mt-0.5">
+                              ${item.precio?.toLocaleString("es-CO")}{" "}
+                              <span className="text-slate-400 font-normal text-xs">
+                                / Unid
+                              </span>
+                            </p>
+                            {maxStock !== null && (
+                              <p className="text-[11px] text-slate-400 font-medium mt-0.5">
+                                Disponible: {maxStock} {maxStock === 1 ? "unidad" : "unidades"}
+                              </p>
+                            )}
+                          </div>
+
+                          <div className="text-right hidden sm:block">
+                            <span className="text-[10px] text-slate-400 uppercase tracking-widest font-bold block">
+                              Subtotal
                             </span>
-                          </p>
+                            <p className="font-black text-[#242A57] text-base">
+                              ${(item.precio * item.cantidad).toLocaleString("es-CO")}
+                            </p>
+                          </div>
                         </div>
 
-                        <div className="text-right hidden sm:block">
-                          <span className="text-[10px] text-slate-400 uppercase tracking-widest font-bold block">
-                            Subtotal
+                        <div className="flex items-center justify-between mt-4">
+                          <div className="flex items-center bg-slate-100 rounded-xl p-1 border border-slate-200/60">
+                            <button
+                              type="button"
+                              onClick={() => updateQuantity(item.id, -1)}
+                              className="p-1.5 hover:bg-white rounded-lg transition-colors text-slate-600 shadow-2xs"
+                            >
+                              <Minus size={14} />
+                            </button>
+                            <span className="w-10 text-center font-black text-sm text-[#242A57]">
+                              {item.cantidad}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => updateQuantity(item.id, 1)}
+                              disabled={reachedMaxStock}
+                              title={
+                                reachedMaxStock
+                                  ? `Máximo disponible: ${maxStock}`
+                                  : "Aumentar cantidad"
+                              }
+                              className={`p-1.5 rounded-lg transition-colors shadow-2xs ${
+                                reachedMaxStock
+                                  ? "opacity-40 cursor-not-allowed text-slate-400"
+                                  : "hover:bg-white text-slate-600"
+                              }`}
+                            >
+                              <Plus size={14} />
+                            </button>
+                          </div>
+
+                          <span className="sm:hidden text-xs font-black text-[#242A57]">
+                            Total: ${(item.precio * item.cantidad).toLocaleString("es-CO")}
                           </span>
-                          <p className="font-black text-[#242A57] text-base">
-                            ${(item.precio * item.cantidad).toLocaleString("es-CO")}
-                          </p>
-                        </div>
-                      </div>
 
-                      <div className="flex items-center justify-between mt-4">
-                        <div className="flex items-center bg-slate-100 rounded-xl p-1 border border-slate-200/60">
                           <button
-                            onClick={() => updateQuantity(item.id, -1)}
-                            className="p-1.5 hover:bg-white rounded-lg transition-colors text-slate-600 shadow-2xs"
+                            type="button"
+                            onClick={() => removeFromCart(item.id)}
+                            className="p-2 text-slate-400 hover:text-rose-500 bg-slate-50 hover:bg-rose-50 rounded-xl transition-all"
                           >
-                            <Minus size={14} />
-                          </button>
-                          <span className="w-10 text-center font-black text-sm text-[#242A57]">
-                            {item.cantidad}
-                          </span>
-                          <button
-                            onClick={() => updateQuantity(item.id, 1)}
-                            className="p-1.5 hover:bg-white rounded-lg transition-colors text-slate-600 shadow-2xs"
-                          >
-                            <Plus size={14} />
+                            <Trash2 size={16} />
                           </button>
                         </div>
-
-                        <span className="sm:hidden text-xs font-black text-[#242A57]">
-                          Total: ${(item.precio * item.cantidad).toLocaleString("es-CO")}
-                        </span>
-
-                        <button
-                          onClick={() => removeFromCart(item.id)}
-                          className="p-2 text-slate-400 hover:text-rose-500 bg-slate-50 hover:bg-rose-50 rounded-xl transition-all"
-                        >
-                          <Trash2 size={16} />
-                        </button>
                       </div>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
 
