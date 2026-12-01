@@ -132,11 +132,12 @@ EMAIL_HOST_PASSWORD = os.getenv("EMAIL_PASS")
 DEFAULT_FROM_EMAIL = f'EXPOMARKET <{EMAIL_HOST_USER}>'
 
 JAZZMIN_SETTINGS = {
-    "site_logo": "admin/img/logo.png",
-    "login_logo": "admin/img/slogan.png",
-    "site_icon": "admin/img/favicon.jpeg",
+    "site_logo": "tienda/img/logo.png",
+    "login_logo": "tienda/img/slogan.png",
+    "login_logo_dark": "tienda/img/slogan.png",
+    "site_icon": "tienda/img/logo.png",
     "site_brand": "EXPOMAR",
-    "custom_css": "admin/css/expomarket_admin.css",
+    "custom_css": "stylesmain.css",
     "site_title": "Expomarket | Operaciones",
     "site_header": "Expomarket",
     "welcome_sign": "Pescados y Mariscos Premium",
@@ -175,10 +176,9 @@ JAZZMIN_SETTINGS = {
     "changeform_format": "horizontal_tabs",
 }
 
-
 JAZZMIN_UI_TWEAKS = {
-    "default_theme_mode": "auto",
-    "theme": "default",
+    "default_theme_mode": "false",
+    "theme": "litera",
 }
 LANGUAGE_CODE = 'es-CO'
 

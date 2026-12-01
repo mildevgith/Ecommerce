@@ -1,0 +1,519 @@
+/* ==========================================================================
+   EXPOMAR ADMIN UI — REDISEÑO EJECUTIVO LIMPIO (JAZZMIN / DJANGO ADMIN)
+   Paleta: Navy #242A57 | Naranja EXPOMAR #DE6E28 | Neutros Slate / Blanco
+   ========================================================================== */
+
+:root {
+  --navy: #242A57;
+  --navy-deep: #151936;
+  --navy-soft: #2E366E;
+  --orange: #DE6E28;
+  --orange-hover: #C65B17;
+  --orange-tint: rgba(222, 110, 40, 0.12);
+  --bg-page: #F8FAFC;
+  --bg-surface: #FFFFFF;
+  --border-subtle: #E2E8F0;
+  --text-main: #0F172A;
+  --text-secondary: #475569;
+  --text-muted: #64748B;
+}
+
+/* Base y lienzo principal */
+html,
+body,
+.wrapper,
+.content-wrapper,
+.content,
+section.content {
+  background-color: var(--bg-page) !important;
+  color: var(--text-main) !important;
+  font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif !important;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Encabezado de página y breadcrumb */
+.content-header {
+  padding: 20px 24px 12px 24px !important;
+}
+
+.content-header h1 {
+  color: var(--navy) !important;
+  font-size: 1.55rem !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.025em !important;
+  margin: 0 !important;
+}
+
+.content-header .breadcrumb {
+  background: transparent !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  font-size: 0.82rem !important;
+}
+
+.content-header .breadcrumb-item,
+.content-header .breadcrumb-item a {
+  color: var(--text-muted) !important;
+  text-decoration: none !important;
+}
+
+.content-header .breadcrumb-item.active {
+  color: var(--navy) !important;
+  font-weight: 600 !important;
+}
+
+/* ==========================================================================
+   TOP NAVBAR
+   ========================================================================== */
+
+.main-header.navbar {
+  background-color: var(--bg-surface) !important;
+  background-image: none !important;
+  border-bottom: 1px solid var(--border-subtle) !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04) !important;
+  min-height: 56px !important;
+}
+
+.main-header.navbar .nav-link,
+.main-header.navbar .navbar-brand {
+  color: var(--text-secondary) !important;
+  font-size: 0.88rem !important;
+  font-weight: 500 !important;
+  border-radius: 6px !important;
+}
+
+.main-header.navbar .nav-link:hover {
+  color: var(--navy) !important;
+  background-color: #F1F5F9 !important;
+}
+
+.main-header.navbar .form-control {
+  background-color: #F8FAFC !important;
+  border: 1px solid var(--border-subtle) !important;
+  color: var(--text-main) !important;
+  border-radius: 7px 0 0 7px !important;
+  font-size: 0.84rem !important;
+}
+
+.main-header.navbar .input-group-append .btn {
+  background-color: var(--navy) !important;
+  border-color: var(--navy) !important;
+  color: #FFFFFF !important;
+  border-radius: 0 7px 7px 0 !important;
+}
+
+/* ==========================================================================
+   ESQUINA SUPERIOR IZQUIERDA — LOGO + MARCA EXPOMAR PERFECCIONADA
+   ========================================================================== */
+
+.brand-link {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 11px !important;
+  height: 58px !important;
+  padding: 0 14px !important;
+  background: linear-gradient(135deg, #141834 0%, #1d234a 100%) !important;
+  background-image: linear-gradient(135deg, #141834 0%, #1d234a 100%) !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+  box-shadow: inset 0 -2px 0 var(--orange) !important;
+  text-decoration: none !important;
+  overflow: hidden !important;
+  transition: all 0.2s ease !important;
+}
+
+.brand-link:hover {
+  background: linear-gradient(135deg, #181d3f 0%, #242A57 100%) !important;
+}
+
+.brand-link .brand-image {
+  width: 36px !important;
+  height: 36px !important;
+  min-width: 36px !important;
+  max-height: 36px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border-radius: 50% !important;
+  object-fit: cover !important;
+  object-position: center !important;
+  border: 2px solid var(--orange) !important;
+  box-shadow: 0 0 0 2px rgba(222, 110, 40, 0.22) !important;
+  background-color: #ffffff !important;
+  opacity: 1 !important;
+  transition: transform 0.2s ease, border-color 0.2s ease !important;
+}
+
+.brand-link:hover .brand-image {
+  transform: scale(1.04) !important;
+  border-color: #ff944d !important;
+}
+
+.brand-link .brand-text {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  margin: 0 !important;
+  color: #ffffff !important;
+  font-size: 0.96rem !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.1em !important;
+  text-transform: uppercase !important;
+  line-height: 1 !important;
+  white-space: nowrap !important;
+}
+
+/* Pequeño punto naranja decorativo tras EXPOMAR */
+.brand-link .brand-text::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: var(--orange);
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+/* Cuando el sidebar se colapsa */
+.sidebar-collapse .brand-link {
+  justify-content: center !important;
+  padding: 0 !important;
+  gap: 0 !important;
+}
+
+.sidebar-collapse .brand-link .brand-text,
+.sidebar-collapse .brand-link .brand-text::after {
+  display: none !important;
+}
+
+.sidebar-collapse .brand-link .brand-image {
+  margin: 0 auto !important;
+}
+
+/* ==========================================================================
+   SIDEBAR EXPOMAR — LIMPIO, CONTRASTADO Y SIN CORTES FEOS
+   ========================================================================== */
+
+.main-sidebar,
+aside.main-sidebar {
+  background-color: var(--navy-deep) !important;
+  border-right: 1px solid rgba(255, 255, 255, 0.06) !important;
+}
+
+/* Panel del usuario en sidebar */
+.main-sidebar .user-panel {
+  display: flex !important;
+  align-items: center !important;
+  padding: 12px 14px !important;
+  margin: 0 0 8px 0 !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+}
+
+.main-sidebar .user-panel .image img {
+  width: 28px !important;
+  height: 28px !important;
+  object-fit: cover !important;
+}
+
+.main-sidebar .user-panel .info {
+  padding-left: 10px !important;
+}
+
+.main-sidebar .user-panel .info a {
+  color: #F8FAFC !important;
+  font-size: 0.84rem !important;
+  font-weight: 600 !important;
+  text-decoration: none !important;
+}
+
+.main-sidebar .user-panel .info a:hover {
+  color: #FDBA74 !important;
+}
+
+/* Encabezados de sección en sidebar */
+.main-sidebar .nav-sidebar>.nav-header {
+  color: #94A3B8 !important;
+  font-size: 0.68rem !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.09em !important;
+  text-transform: uppercase !important;
+  padding: 16px 18px 6px 18px !important;
+}
+
+/* Ítems de navegación */
+.main-sidebar .nav-sidebar .nav-item {
+  margin: 1px 0 !important;
+}
+
+.main-sidebar .nav-sidebar .nav-link {
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  margin: 0 10px !important;
+  padding: 8px 12px !important;
+  border-radius: 7px !important;
+  color: #CBD5E1 !important;
+  font-size: 0.83rem !important;
+  font-weight: 500 !important;
+  transition: background-color 0.15s ease, color 0.15s ease !important;
+}
+
+.main-sidebar .nav-sidebar .nav-link i,
+.main-sidebar .nav-sidebar .nav-link i.nav-icon {
+  width: 16px !important;
+  text-align: center !important;
+  font-size: 0.82rem !important;
+  color: #64748B !important;
+  flex-shrink: 0 !important;
+}
+
+.main-sidebar .nav-sidebar .nav-link p {
+  margin: 0 !important;
+  flex: 1 !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+
+.main-sidebar .nav-sidebar .nav-link:hover {
+  background-color: rgba(255, 255, 255, 0.06) !important;
+  color: #FFFFFF !important;
+}
+
+.main-sidebar .nav-sidebar .nav-link:hover i {
+  color: #FDBA74 !important;
+}
+
+.main-sidebar .nav-sidebar .nav-link.active,
+.main-sidebar .nav-sidebar>.nav-item>.nav-link.active {
+  background-color: var(--orange) !important;
+  background-image: none !important;
+  color: #FFFFFF !important;
+  font-weight: 600 !important;
+  box-shadow: 0 2px 8px rgba(222, 110, 40, 0.25) !important;
+}
+
+.main-sidebar .nav-sidebar .nav-link.active i,
+.main-sidebar .nav-sidebar>.nav-item>.nav-link.active i {
+  color: #FFFFFF !important;
+}
+
+.main-sidebar .sidebar::-webkit-scrollbar {
+  width: 5px;
+}
+
+.main-sidebar .sidebar::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+}
+
+.main-sidebar .sidebar::-webkit-scrollbar-thumb:hover {
+  background: var(--orange);
+}
+
+/* ==========================================================================
+   TARJETAS, LISTAS DE MODELOS Y TABLAS
+   ========================================================================== */
+
+.card {
+  background-color: var(--bg-surface) !important;
+  border: 1px solid var(--border-subtle) !important;
+  border-radius: 10px !important;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04) !important;
+  overflow: hidden !important;
+  margin-bottom: 18px !important;
+}
+
+.card-header {
+  background-color: var(--bg-surface) !important;
+  background-image: none !important;
+  border-bottom: 1px solid var(--border-subtle) !important;
+  border-left: 3.5px solid var(--orange) !important;
+  padding: 12px 16px !important;
+}
+
+.card-header .card-title,
+.card-header h3 {
+  color: var(--navy) !important;
+  font-size: 0.92rem !important;
+  font-weight: 700 !important;
+  margin: 0 !important;
+}
+
+.card-body,
+.card-footer,
+.list-group-item {
+  background-color: var(--bg-surface) !important;
+  color: var(--text-main) !important;
+  border-color: var(--border-subtle) !important;
+}
+
+/* Filas limpias en tarjetas del dashboard y tablas */
+.card-body table {
+  width: 100% !important;
+  border-collapse: collapse !important;
+}
+
+.card-body tr,
+.table tbody tr {
+  border-bottom: 1px solid #F1F5F9 !important;
+  transition: background-color 0.12s ease !important;
+}
+
+.card-body tr:last-child,
+.table tbody tr:last-child {
+  border-bottom: none !important;
+}
+
+.card-body tr:hover,
+.table tbody tr:hover,
+.table tbody tr:hover td {
+  background-color: #FFF9F5 !important;
+}
+
+.card-body th,
+.card-body td,
+.table thead th,
+.table tbody td {
+  padding: 9px 14px !important;
+  vertical-align: middle !important;
+  color: var(--text-main) !important;
+  border-color: var(--border-subtle) !important;
+  font-size: 0.85rem !important;
+}
+
+.table thead th {
+  background-color: #F8FAFC !important;
+  color: var(--text-secondary) !important;
+  font-weight: 600 !important;
+  font-size: 0.78rem !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.04em !important;
+}
+
+/* Acciones recientes */
+#recent-actions-module {
+  background-color: var(--bg-surface) !important;
+  border: 1px solid var(--border-subtle) !important;
+  border-radius: 10px !important;
+  padding: 16px !important;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04) !important;
+}
+
+#recent-actions-module h2 {
+  color: var(--navy) !important;
+  font-size: 1.05rem !important;
+  font-weight: 700 !important;
+  margin-bottom: 10px !important;
+}
+
+/* ==========================================================================
+   BOTONES, FORMULARIOS Y ENLACES
+   ========================================================================== */
+
+.btn {
+  border-radius: 6px !important;
+  font-weight: 600 !important;
+  font-size: 0.76rem !important;
+  padding: 4px 10px !important;
+  box-shadow: none !important;
+}
+
+.btn-primary,
+input[type="submit"].default {
+  background-color: var(--orange) !important;
+  border-color: var(--orange) !important;
+  color: #FFFFFF !important;
+}
+
+.btn-primary:hover,
+input[type="submit"].default:hover {
+  background-color: var(--orange-hover) !important;
+  border-color: var(--orange-hover) !important;
+}
+
+.btn-success {
+  background-color: #0F766E !important;
+  border-color: #0F766E !important;
+  color: #FFFFFF !important;
+}
+
+.btn-success:hover {
+  background-color: #115E59 !important;
+  border-color: #115E59 !important;
+}
+
+.btn-info {
+  background-color: var(--navy) !important;
+  border-color: var(--navy) !important;
+  color: #FFFFFF !important;
+}
+
+.btn-info:hover {
+  background-color: var(--navy-soft) !important;
+  border-color: var(--navy-soft) !important;
+}
+
+a:not(.btn):not(.nav-link):not(.brand-link):not(.page-link) {
+  color: var(--navy);
+  text-decoration: none;
+}
+
+a:not(.btn):not(.nav-link):not(.brand-link):not(.page-link):hover {
+  color: var(--orange);
+}
+
+.form-control,
+.select2-container--default .select2-selection--single,
+#changelist-filter {
+  background-color: var(--bg-surface) !important;
+  color: var(--text-main) !important;
+  border-color: var(--border-subtle) !important;
+  border-radius: 7px !important;
+}
+
+.page-item.active .page-link {
+  background-color: var(--orange) !important;
+  border-color: var(--orange) !important;
+  color: #FFFFFF !important;
+}
+
+.main-footer {
+  background-color: var(--bg-surface) !important;
+  color: var(--text-muted) !important;
+  border-top: 1px solid var(--border-subtle) !important;
+  font-size: 0.8rem !important;
+}
+
+/* ==========================================================================
+   LOGIN ADMIN
+   ========================================================================== */
+
+.login-logo img {
+  display: none !important;
+}
+
+html:not([data-bs-theme="dark"]) .login-logo img.logo-light,
+html:not([data-bs-theme="dark"]) .login-logo img:first-of-type {
+  display: block !important;
+  max-width: 230px !important;
+  height: auto !important;
+  object-fit: contain !important;
+  margin: 0 auto 14px auto !important;
+}
+
+html[data-bs-theme="dark"] .login-logo img.logo-dark,
+html[data-bs-theme="dark"] .login-logo img:nth-of-type(2) {
+  display: block !important;
+  max-width: 230px !important;
+  height: auto !important;
+  object-fit: contain !important;
+  margin: 0 auto 14px auto !important;
+}
+
+.login-card-body,
+.login-box .card {
+  background-color: var(--bg-surface) !important;
+  color: var(--text-main) !important;
+  border-top: 3px solid var(--orange) !important;
+  border-radius: 12px !important;
+}
