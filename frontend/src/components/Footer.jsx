@@ -1,8 +1,17 @@
-import { ChefHat, ExternalLink, Facebook, Instagram, Loader2, Mail, MapPin, Phone, ShieldCheck } from "lucide-react";
+import {
+  ArrowRight,
+  ChefHat,
+  Facebook,
+  Instagram,
+  Loader2,
+  Mail,
+  MapPin,
+  Phone,
+  ShieldCheck,
+} from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 
-// Importación del logo oficial de Expomarket
 import logo from "../assets/logo.png";
 
 export default function Footer() {
@@ -39,7 +48,10 @@ export default function Footer() {
         setStatusMsg({ type: "error", text: data.error || "Algo salió mal." });
       }
     } catch (error) {
-      setStatusMsg({ type: "error", text: "No se pudo conectar con el servidor." });
+      setStatusMsg({
+        type: "error",
+        text: "No se pudo conectar con el servidor.",
+      });
     } finally {
       setLoading(false);
       setTimeout(() => setStatusMsg({ type: "", text: "" }), 4000);
@@ -47,122 +59,161 @@ export default function Footer() {
   };
 
   return (
-    <footer className="bg-slate-950 text-slate-300 pt-20 pb-12 font-sans border-t-2 border-[#DE6E28]/30 relative overflow-hidden">
-      {/* Luz ambiental sutil de fondo */}
-      <div className="absolute top-0 left-1/4 w-96 h-96 bg-[#242A57]/20 rounded-full blur-3xl pointer-events-none" />
+    <footer className="relative overflow-hidden bg-[#232A56] font-sans text-white/80">
+      {/* Línea superior sutil corporativa */}
+      <div className="h-1 w-full bg-gradient-to-r from-[#0F93B9] via-[#232A56] to-[#DD7126]" />
 
-      <div className="max-w-7xl mx-auto px-6 relative z-10">
+      {/* Luz ambiental muy sutil */}
+      <div className="pointer-events-none absolute -top-24 right-0 h-80 w-80 rounded-full bg-[#0F93B9]/10 blur-3xl" />
 
+      <div className="relative z-10 mx-auto max-w-7xl px-6 pb-10 pt-16 md:pt-20">
         {/* GRID PRINCIPAL */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-12 mb-16">
-
-          {/* COLUMNA 1: Branding, Logo Alineado y Redes */}
-          <div className="space-y-6">
-            <Link to="/" className="inline-block bg-slate-900/80 p-3 rounded-2xl border border-slate-800 shadow-xl backdrop-blur-md group transition-all hover:border-[#DE6E28]/50">
+        <div className="grid grid-cols-1 gap-12 pb-14 md:grid-cols-2 lg:grid-cols-12">
+          {/* COLUMNA 1: Marca (4 cols) */}
+          <div className="space-y-6 lg:col-span-4">
+            <Link
+              to="/"
+              className="inline-block rounded-2xl bg-white/95 p-3 transition-transform duration-300 hover:scale-[1.03]"
+            >
               <img
                 src={logo}
                 alt="Logo Expomarket"
-                className="h-16 w-auto object-contain transition-transform duration-300 group-hover:scale-105"
+                className="h-12 w-auto object-contain"
               />
             </Link>
 
-            <p className="text-slate-400 text-sm font-medium leading-relaxed">
-              Llevamos la frescura inigualable del mar directamente a tu hogar o establecimiento gastronómico en Cali.
-              Calidad institucional respaldada por <strong className="text-white font-bold">Grupo GRB SAS</strong>.
+            <p className="max-w-xs text-sm font-normal leading-relaxed text-white/70">
+              Frescura del mar directamente a tu hogar o negocio en Cali.
+              Calidad respaldada por{" "}
+              <span className="font-semibold text-white">Grupo GRB SAS</span>.
             </p>
 
-            {/* Redes Sociales con estilo neón sutil */}
-            <div className="flex gap-3 pt-2">
+            {/* Redes sociales minimalistas */}
+            <div className="flex items-center gap-2.5 pt-1">
               <a
                 href="#"
                 aria-label="Facebook Expomarket"
-                className="w-10 h-10 rounded-xl bg-slate-900/80 flex items-center justify-center border border-slate-800 text-slate-400 hover:border-[#DE6E28] hover:text-[#DE6E28] hover:bg-slate-800 transition-all shadow-md"
+                className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 text-white/75 transition-all hover:border-[#0F93B9] hover:bg-[#0F93B9] hover:text-white"
               >
-                <Facebook size={18} />
+                <Facebook size={17} />
               </a>
               <a
                 href="#"
                 aria-label="Instagram Expomarket"
-                className="w-10 h-10 rounded-xl bg-slate-900/80 flex items-center justify-center border border-slate-800 text-slate-400 hover:border-[#DE6E28] hover:text-[#DE6E28] hover:bg-slate-800 transition-all shadow-md"
+                className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 text-white/75 transition-all hover:border-[#DD7126] hover:bg-[#DD7126] hover:text-white"
               >
-                <Instagram size={18} />
+                <Instagram size={17} />
               </a>
             </div>
           </div>
 
-          {/* COLUMNA 2: Navegación Actualizada */}
-          <div>
-            <h3 className="text-white font-black mb-6 uppercase text-xs tracking-widest border-b border-slate-800 pb-2.5 inline-block relative">
+          {/* COLUMNA 2: Explorar (2 cols) */}
+          <div className="lg:col-span-2">
+            <h3 className="mb-5 text-xs font-semibold uppercase tracking-[0.2em] text-[#0F93B9]">
               Explorar
-              <span className="absolute bottom-0 left-0 w-8 h-0.5 bg-[#DE6E28]" />
             </h3>
-            <ul className="space-y-3.5 text-sm font-semibold text-slate-400">
+            <ul className="space-y-3 text-sm text-white/75">
               <li>
-                <Link to="/" className="hover:text-[#DE6E28] transition-colors flex items-center gap-2">
-                  <span className="text-[#DE6E28] opacity-0 -ml-3 hover:opacity-100 transition-all">›</span> Inicio
+                <Link
+                  to="/"
+                  className="transition-colors hover:text-[#DD7126]"
+                >
+                  Inicio
                 </Link>
               </li>
               <li>
-                <Link to="/productos" className="hover:text-[#DE6E28] transition-colors flex items-center gap-2">
-                  <span className="text-[#DE6E28] opacity-0 -ml-3 hover:opacity-100 transition-all">›</span> Productos del Mar
+                <Link
+                  to="/productos"
+                  className="transition-colors hover:text-[#DD7126]"
+                >
+                  Catálogo
                 </Link>
               </li>
               <li>
-                <Link to="/recetas" className="hover:text-[#DE6E28] transition-colors flex items-center gap-2 text-white bg-[#DE6E28]/10 px-3 py-1.5 rounded-xl border border-[#DE6E28]/30 w-fit">
-                  <ChefHat size={15} className="text-[#DE6E28]" /> Recetas del Mar
+                <Link
+                  to="/ofertas"
+                  className="transition-colors hover:text-[#DD7126]"
+                >
+                  Ofertas
+                </Link>
+              </li>
+              <li>
+                <Link
+                  to="/recetas"
+                  className="inline-flex items-center gap-1.5 font-medium text-white transition-colors hover:text-[#0F93B9]"
+                >
+                  <ChefHat size={15} className="text-[#0F93B9]" />
+                  Recetas del Mar
                 </Link>
               </li>
             </ul>
           </div>
 
-          {/* COLUMNA 3: Atención y Ubicación */}
-          <div>
-            <h3 className="text-white font-black mb-6 uppercase text-xs tracking-widest border-b border-slate-800 pb-2.5 inline-block relative">
-              Atención Directa
-              <span className="absolute bottom-0 left-0 w-8 h-0.5 bg-[#DE6E28]" />
+          {/* COLUMNA 3: Contacto (3 cols) */}
+          <div className="lg:col-span-3">
+            <h3 className="mb-5 text-xs font-semibold uppercase tracking-[0.2em] text-[#0F93B9]">
+              Contacto
             </h3>
-            <ul className="space-y-4 text-sm font-medium text-slate-400">
+            <ul className="space-y-4 text-sm text-white/75">
               <li className="flex items-start gap-3">
-                <div className="p-2 rounded-lg bg-slate-900 border border-slate-800 text-[#DE6E28] shrink-0">
-                  <Phone size={16} />
-                </div>
+                <Phone size={16} className="mt-0.5 shrink-0 text-[#DD7126]" />
                 <div>
-                  <span className="text-xs text-slate-500 font-bold block uppercase">Línea WhatsApp</span>
-                  <span className="text-white font-bold">+57 317 426 2521</span>
+                  <span className="block text-[11px] text-white/45">
+                    WhatsApp
+                  </span>
+                  <a
+                    href="https://wa.me/573174262521"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-medium text-white transition-colors hover:text-[#DD7126]"
+                  >
+                    +57 317 426 2521
+                  </a>
                 </div>
               </li>
+
               <li className="flex items-start gap-3">
-                <div className="p-2 rounded-lg bg-slate-900 border border-slate-800 text-[#DE6E28] shrink-0">
-                  <Mail size={16} />
-                </div>
+                <Mail size={16} className="mt-0.5 shrink-0 text-[#0F93B9]" />
                 <div>
-                  <span className="text-xs text-slate-500 font-bold block uppercase">Correo Electrónico</span>
-                  <span className="text-white font-medium break-all">contacto@expomarket.com</span>
+                  <span className="block text-[11px] text-white/45">
+                    Correo
+                  </span>
+                  <a
+                    href="mailto:contacto@expomarket.com"
+                    className="break-all font-medium text-white transition-colors hover:text-[#0F93B9]"
+                  >
+                    contacto@expomarket.com
+                  </a>
                 </div>
               </li>
+
               <li className="flex items-start gap-3">
-                <div className="p-2 rounded-lg bg-slate-900 border border-slate-800 text-[#DE6E28] shrink-0">
-                  <MapPin size={16} />
-                </div>
+                <MapPin size={16} className="mt-0.5 shrink-0 text-[#0F93B9]" />
                 <div>
-                  <span className="text-xs text-slate-500 font-bold block uppercase">Cobertura</span>
-                  <span className="text-white font-medium">Cali, Valle del Cauca y Alrededores</span>
+                  <span className="block text-[11px] text-white/45">
+                    Cobertura
+                  </span>
+                  <span className="font-medium text-white">
+                    Cali, Valle del Cauca
+                  </span>
                 </div>
               </li>
             </ul>
           </div>
 
-          {/* COLUMNA 4: Suscripción a Ofertas */}
-          <div>
-            <h3 className="text-white font-black mb-6 uppercase text-xs tracking-widest border-b border-slate-800 pb-2.5 inline-block relative">
-              Boletín Exclusivo
-              <span className="absolute bottom-0 left-0 w-8 h-0.5 bg-[#DE6E28]" />
+          {/* COLUMNA 4: Boletín (3 cols) */}
+          <div className="lg:col-span-3">
+            <h3 className="mb-5 text-xs font-semibold uppercase tracking-[0.2em] text-[#0F93B9]">
+              Boletín
             </h3>
-            <p className="text-xs font-medium text-slate-400 mb-4 leading-relaxed">
-              Recibe ofertas especiales, precios institucional mayorista y nuevas recetas cada semana.
+            <p className="mb-4 text-sm leading-relaxed text-white/70">
+              Ofertas exclusivas, precios mayoristas y nuevas recetas cada
+              semana.
             </p>
+
             <form onSubmit={handleSubscribe} className="space-y-3">
-              <div className="flex gap-2">
+              {/* Barra tipo píldora integrada */}
+              <div className="flex items-center rounded-full bg-white/10 p-1 ring-1 ring-white/15 transition-all focus-within:bg-white/15 focus-within:ring-[#0F93B9]">
                 <input
                   type="email"
                   required
@@ -170,49 +221,59 @@ export default function Footer() {
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="Tu correo electrónico"
                   disabled={loading}
-                  className="bg-slate-900/90 border border-slate-800 rounded-2xl px-4 py-3 text-xs font-medium text-white w-full focus:outline-none focus:border-[#DE6E28] transition-colors disabled:opacity-50 shadow-inner"
+                  className="w-full bg-transparent px-4 py-2 text-xs text-white outline-none placeholder:text-white/45 disabled:opacity-50"
                 />
                 <button
                   type="submit"
                   disabled={loading}
-                  className="bg-[#DE6E28] hover:bg-[#c55d1f] text-white px-4 rounded-2xl transition-all shadow-lg shadow-orange-500/20 flex items-center justify-center shrink-0 disabled:bg-slate-800"
                   title="Suscribirse"
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#DD7126] text-white transition-all hover:bg-white hover:text-[#232A56] disabled:opacity-50"
                 >
-                  {loading ? <Loader2 className="animate-spin" size={18} /> : <ExternalLink size={18} />}
+                  {loading ? (
+                    <Loader2 className="animate-spin" size={16} />
+                  ) : (
+                    <ArrowRight size={16} />
+                  )}
                 </button>
               </div>
 
-              {/* Notificación dinámica */}
               {statusMsg.text && (
-                <p className={`text-xs font-semibold p-2 rounded-xl border ${
-                  statusMsg.type === "success" ? "bg-emerald-950/50 text-emerald-400 border-emerald-800" :
-                  statusMsg.type === "info" ? "bg-amber-950/50 text-amber-400 border-amber-800" : "bg-rose-950/50 text-rose-400 border-rose-800"
-                }`}>
+                <p
+                  className={`rounded-xl px-3 py-2 text-xs font-medium ${
+                    statusMsg.type === "success"
+                      ? "bg-[#0F93B9]/20 text-[#9ce5fa]"
+                      : statusMsg.type === "info"
+                        ? "bg-[#DD7126]/20 text-orange-200"
+                        : "bg-rose-500/20 text-rose-200"
+                  }`}
+                >
                   {statusMsg.text}
                 </p>
               )}
             </form>
 
-            <div className="mt-6 flex items-center gap-2 text-[11px] text-slate-500 font-semibold bg-slate-900/40 p-2.5 rounded-xl border border-slate-900">
-              <ShieldCheck size={16} className="text-emerald-500 shrink-0" />
+            <div className="mt-5 flex items-center gap-2 text-xs text-white/55">
+              <ShieldCheck size={15} className="shrink-0 text-[#0F93B9]" />
               <span>Cadena de frío y calidad garantizada</span>
             </div>
           </div>
-
         </div>
 
-        {/* PIE DE PÁGINA: Copyright */}
-        <div className="pt-8 border-t border-slate-900 flex flex-col md:flex-row justify-between items-center gap-4 text-xs">
-          <p className="text-slate-500 uppercase tracking-widest font-extrabold text-[10px]">
-            © {new Date().getFullYear()} Expomarket | Grupo GRB SAS. Todos los derechos reservados.
+        {/* BARRA INFERIOR */}
+        <div className="flex flex-col items-center justify-between gap-4 border-t border-white/10 pt-8 text-[11px] text-white/45 md:flex-row">
+          <p>
+            © {new Date().getFullYear()} Expomarket · Grupo GRB SAS. Todos los
+            derechos reservados.
           </p>
-          <div className="flex gap-6 text-[10px] uppercase tracking-widest font-bold text-slate-500">
-            <a href="#" className="hover:text-white transition-colors">Términos de Servicio</a>
-            <span>•</span>
-            <a href="#" className="hover:text-white transition-colors">Política de Privacidad</a>
+          <div className="flex items-center gap-5">
+            <a href="#" className="transition-colors hover:text-white">
+              Términos de servicio
+            </a>
+            <a href="#" className="transition-colors hover:text-white">
+              Política de privacidad
+            </a>
           </div>
         </div>
-
       </div>
     </footer>
   );

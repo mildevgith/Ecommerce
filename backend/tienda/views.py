@@ -26,6 +26,8 @@ from django.contrib.auth import get_user_model
 from rest_framework import status
 from google.oauth2 import id_token
 from google.auth.transport import requests as google_requests
+from rest_framework_simplejwt.tokens import RefreshToken
+
 from .models import (
     TiendaProducto, TiendaCategoria, TiendaCarrito, TiendaCliente,
     TiendaPedido, TiendaDetallepedido, TiendaPago, TiendaMetodopago, Profile, TiendaBanner, TiendaCupondescuento, TiendaSuscripcion, Receta

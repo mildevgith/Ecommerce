@@ -4,17 +4,17 @@ import {
   LogOut,
   MapPin,
   Menu,
+  MessageCircle,
   Percent,
-  Phone,
   Search,
   ShoppingCart,
   User,
   UtensilsCrossed,
-  X
+  X,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import api from "../axios"; // Importado para traer las categorías dinámicamente
+import api from "../axios";
 import { useCart } from "../context/CartContext";
 
 import logoImg from "../assets/logo.png";
@@ -23,9 +23,11 @@ import logohome from "../assets/logohome.jpg";
 export default function Navbar() {
   const [user, setUser] = useState(null);
   const [searchTerm, setSearchTerm] = useState("");
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const [categories, setCategories] = useState([]); // Estado para las categorías del menú desplegable
-  const [isProductsOpen, setIsProductsOpen] = useState(false); // Control del dropdown en PC
+  const [categories, setCategories] = useState([]);
+  const [isProductsOpen, setIsProductsOpen] = useState(false);
+  const searchInputRef = useRef(null);
   const { cart } = useCart();
   const navigate = useNavigate();
 
@@ -35,16 +37,21 @@ export default function Navbar() {
       setUser(JSON.parse(storedUser));
     }
 
-    // Cargar categorías para el menú desplegable profesional (excluyendo transporte/fletes)
     const fetchCategories = async () => {
       try {
-        const resCat = await api.get('/categorias/');
+        const resCat = await api.get("/categorias/");
         const dataCat = resCat.data;
-        const catList = Array.isArray(dataCat) ? dataCat : (dataCat.results || []);
+        const catList = Array.isArray(dataCat)
+          ? dataCat
+          : dataCat.results || [];
 
         const filteredCategories = catList.filter((cat) => {
           const nombre = (cat.nombre || "").toLowerCase();
-          return !nombre.includes("transporte") && !nombre.includes("fletes") && !nombre.includes("logística");
+          return (
+            !nombre.includes("transporte") &&
+            !nombre.includes("fletes") &&
+            !nombre.includes("logística")
+          );
         });
 
         setCategories(filteredCategories);
@@ -55,10 +62,17 @@ export default function Navbar() {
     fetchCategories();
   }, []);
 
+  useEffect(() => {
+    if (isSearchOpen && searchInputRef.current) {
+      searchInputRef.current.focus();
+    }
+  }, [isSearchOpen]);
+
   const handleSearch = (e) => {
     e.preventDefault();
     if (searchTerm.trim()) {
       navigate(`/productos?search=${encodeURIComponent(searchTerm)}`);
+      setIsSearchOpen(false);
       setIsMenuOpen(false);
     }
   };
@@ -74,238 +88,334 @@ export default function Navbar() {
   const cartCount = cart?.reduce((total, item) => total + item.cantidad, 0) || 0;
 
   return (
-    <header className="bg-white sticky top-0 z-50 border-b border-gray-100 shadow-sm font-sans">
-      {/* top bar */}
-      {/* BARRA SUPERIOR PROFESIONAL (TOP BAR) */}
-      <div className="bg-[#242A57] text-white text-[12px] py-2 px-4 md:px-10">
-        <div className="max-w-[1440px] mx-auto flex flex-col sm:flex-row justify-center sm:justify-between items-center gap-1 sm:gap-4 text-center sm:text-left">
-
-          {/* Mensaje principal */}
-          <div className="flex items-center justify-center gap-1 text-gray-200 whitespace-nowrap">
-            <MapPin className="w-3.5 h-3.5 text-[#DE6E28] shrink-0" />
-            <span className="hidden sm:inline">
-              Calidad de exportación y sabor inigualable: Tu mejor aliado mayorista esta Navidad.
+    <header className="sticky top-0 z-50 border-b border-[#232A56]/10 bg-white/90 font-sans backdrop-blur-md">
+      {/* =========================================
+          1. TOP BAR MINIMALISTA (#232A56)
+      ========================================= */}
+      <div className="bg-[#232A56] px-4 py-1.5 text-[11px] text-white/85 md:px-10">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3">
+          <div className="flex items-center gap-1.5 truncate">
+            <MapPin className="h-3 w-3 shrink-0 text-[#DD7126]" />
+            <span className="hidden truncate sm:inline">
+              Calidad de exportación en Cali · Cadena de frío garantizada
             </span>
-            <span className="sm:hidden text-[11px]">
-              Tu mejor aliado mayorista esta Navidad
+            <span className="truncate sm:hidden">
+              Envíos refrigerados en Cali
             </span>
           </div>
 
-          {/* WhatsApp */}
-          <div className="flex items-center justify-center shrink-0">
-            <a
-              href="https://wa.me/573174262521"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center gap-1 text-gray-200 hover:text-[#DE6E28] transition-colors font-medium whitespace-nowrap"
-            >
-              <Phone className="w-3.5 h-3.5 text-[#DE6E28] shrink-0" />
-              <span>WhatsApp: 317 426 2521</span>
-            </a>
-          </div>
-
+          <a
+            href="https://wa.me/573174262521"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex shrink-0 items-center gap-1.5 font-medium text-white/90 transition-colors hover:text-[#0F93B9]"
+          >
+            <MessageCircle className="h-3 w-3 text-[#0F93B9]" />
+            <span>317 426 2521</span>
+          </a>
         </div>
       </div>
 
-      {/* NAVBAR PRINCIPAL */}
-      <div className="max-w-[1440px] mx-auto px-4 md:px-10 h-20 flex items-center justify-between gap-4">
-
-        <Link to="/" className="flex items-center gap-3 shrink-0 transition-transform hover:scale-[1.02]">
-          <img src={logoImg} alt="Mixtura" className="h-12 md:h-14 w-auto object-contain" />
-          <div className="hidden lg:block h-8 w-[1px] bg-gray-200"></div>
-          <div className="hidden lg:flex flex-col justify-center leading-none">
-            <img src={logohome} alt="Sello de Calidad" className="h-18 w-auto object-contain opacity-120" />
-          </div>
+      {/* =========================================
+          2. NAVBAR PRINCIPAL (UNA SOLA FILA LIMPIA)
+      ========================================= */}
+      <div className="mx-auto flex h-20 max-w-7xl items-center justify-between gap-6 px-4 md:px-10">
+        {/* Logo */}
+        <Link
+          to="/"
+          className="flex shrink-0 items-center gap-3 transition-opacity hover:opacity-85"
+        >
+          <img
+            src={logoImg}
+            alt="Expomarket"
+            className="h-11 w-auto object-contain md:h-12"
+          />
+          <div className="hidden h-7 w-px bg-[#232A56]/15 lg:block" />
+          <img
+            src={logohome}
+            alt="Sello de Calidad"
+            className="hidden h-13 w-auto object-contain lg:block"
+          />
         </Link>
 
-        <form
-          onSubmit={handleSearch}
-          className="hidden md:flex grow max-w-xl relative items-center bg-gray-50 rounded-full border border-transparent focus-within:border-gray-200 focus-within:bg-white focus-within:shadow-md transition-all duration-300"
-        >
-          <Search className="text-gray-400 ml-4 w-5 h-5" />
-          <input
-            type="text"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Encuentra acuícolas ..."
-            className="w-full bg-transparent py-2.5 px-3 outline-none text-[13px] text-gray-700 font-medium"
-          />
-          <button
-            type="submit"
-            className="bg-[#DE6E28] text-white px-6 py-2 m-1.5 rounded-full text-[10px] font-bold uppercase tracking-wider hover:bg-[#C55D1F] transition-all shadow-sm active:scale-95"
+        {/* Navegación central (Escritorio) */}
+        <nav className="hidden items-center gap-8 xl:flex">
+          <Link
+            to="/"
+            className="text-sm font-medium text-[#232A56] transition-colors hover:text-[#DD7126]"
           >
-            Explorar
-          </button>
-        </form>
+            Inicio
+          </Link>
 
-        <div className="flex items-center gap-4 md:gap-8">
-          <nav className="hidden xl:flex items-center gap-10 text-[#242A57]">
-            <Link to="/" className="text-[14px] font-bold hover:text-[#DE6E28] transition-colors">
-              Inicio
-            </Link>
-
-            {/* MENÚ DESPLEGABLE DE PRODUCTOS Y CATEGORÍAS */}
-            <div
-              className="relative py-2"
-              onMouseEnter={() => setIsProductsOpen(true)}
-              onMouseLeave={() => setIsProductsOpen(false)}
-            >
-              <Link to="/productos" className="text-[14px] font-bold hover:text-[#DE6E28] transition-colors flex items-center gap-1">
-                Productos <ChevronDown className={`w-4 h-4 transition-transform ${isProductsOpen ? 'rotate-180 text-[#DE6E28]' : ''}`} />
-              </Link>
-
-              {isProductsOpen && (
-                <div className="absolute top-full left-0 w-64 bg-white border border-gray-100 shadow-xl rounded-2xl p-3 z-50 animate-in fade-in slide-in-from-top-2 duration-200">
-                  <div className="text-[11px] font-bold text-gray-400 uppercase px-3 py-1 tracking-wider">Categorías</div>
-                  <Link to="/productos" className="block px-3 py-2 rounded-xl text-sm font-bold text-[#242A57] hover:bg-orange-50 hover:text-[#DE6E28] transition-colors">
-                     Ver Todos los Productos
-                    </Link>
-                    {categories.map((cat) => (
-                    <Link
-                        key={cat.slug || cat.id}
-                        to={`/categoria/${cat.slug}`}
-                        className="block px-3 py-2 rounded-xl text-sm font-semibold text-gray-600 hover:bg-orange-50 hover:text-[#DE6E28] transition-colors"
-                      >
-                        {cat.nombre}
-                    </Link>
-                  ))}
-                </div>
-              )}
-            </div>
-
+          {/* Dropdown de Productos */}
+          <div
+            className="relative py-2"
+            onMouseEnter={() => setIsProductsOpen(true)}
+            onMouseLeave={() => setIsProductsOpen(false)}
+          >
             <Link
-              to="/ofertas"
-              className="text-[14px] font-bold hover:text-[#DE6E28] transition-colors flex items-center gap-1.5"
+              to="/productos"
+              className="flex items-center gap-1 text-sm font-medium text-[#232A56] transition-colors hover:text-[#DD7126]"
             >
-              <Percent className="w-4 h-4 text-[#DE6E28]" /> Ofertas
+              Productos
+              <ChevronDown
+                className={`h-3.5 w-3.5 transition-transform duration-200 ${
+                  isProductsOpen ? "rotate-180 text-[#DD7126]" : "text-[#232A56]/50"
+                }`}
+              />
             </Link>
 
-            {/* NUEVO BOTÓN DE RECETAS INNOVADOR */}
-            <Link
-              to="/recetas"
-              className="text-[14px] font-extrabold hover:text-[#DE6E28] transition-all flex items-center gap-1.5 px-3 py-1.5 bg-orange-50/80 rounded-full text-[#DE6E28] border border-orange-100 shadow-2xs hover:scale-105"
-            >
-              <UtensilsCrossed className="w-4 h-4 text-[#DE6E28]" /> Recetas del Mar
-            </Link>
-          </nav>
-
-          <div className="hidden md:block h-6 w-[1px] bg-gray-200"></div>
-
-          <div className="flex items-center gap-4">
-            <div
-              className="flex items-center gap-3 cursor-pointer group border border-gray-100 hover:border-gray-200 bg-gray-50/50 hover:bg-white py-1.5 pr-4 pl-1.5 rounded-full transition-all shadow-sm"
-              onClick={() => !user && navigate("/auth")}
-            >
-              <div className="bg-[#242A57] group-hover:bg-[#DE6E28] p-2 rounded-full text-white transition-all shadow-inner">
-                <User className="w-4 h-4" />
-              </div>
-              <div className="hidden sm:flex flex-col leading-tight">
-                <span className="text-[13px] font-extrabold text-[#242A57] group-hover:text-[#DE6E28]">
-                  {user ? user.first_name : "Ingresar"}
+            {isProductsOpen && (
+              <div className="absolute left-0 top-full z-50 w-60 rounded-2xl border border-[#232A56]/10 bg-white p-2 shadow-xl shadow-[#232A56]/10">
+                <span className="block px-3 pb-1.5 pt-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#0F93B9]">
+                  Categorías
                 </span>
-                {user && (
-                  <button
-                    onClick={(e) => { e.stopPropagation(); handleLogout(); }}
-                    className="text-[10px] text-red-500 font-bold uppercase tracking-tighter flex items-center gap-1 hover:underline text-left"
+                <Link
+                  to="/productos"
+                  className="block rounded-xl px-3 py-2 text-sm font-semibold text-[#232A56] transition-colors hover:bg-[#FAF9F6] hover:text-[#DD7126]"
+                >
+                  Ver todo el catálogo
+                </Link>
+                <div className="my-1 h-px bg-[#232A56]/5" />
+                {categories.map((cat) => (
+                  <Link
+                    key={cat.slug || cat.id}
+                    to={`/categoria/${cat.slug || cat.id}`}
+                    className="block rounded-xl px-3 py-2 text-sm font-normal text-[#232A56]/75 transition-colors hover:bg-[#0F93B9]/10 hover:text-[#0F93B9]"
                   >
-                    Cerrar sesión
-                  </button>
-                )}
+                    {cat.nombre}
+                  </Link>
+                ))}
               </div>
-            </div>
-
-            <Link to="/carrito" className="relative p-2.5 bg-gray-50 border border-gray-100 rounded-full hover:bg-gray-100 hover:shadow-sm transition-all group active:scale-90">
-              <ShoppingCart className="w-5 h-5 text-[#242A57] group-hover:text-[#DE6E28] transition-colors" />
-              {cartCount > 0 && (
-                <span className="absolute -top-1 -right-1 bg-[#DE6E28] text-white text-[10px] font-bold h-5 w-5 flex items-center justify-center rounded-full border-2 border-white animate-in zoom-in duration-300">
-                  {cartCount}
-                </span>
-              )}
-            </Link>
-
-            <button
-              className="xl:hidden p-2 text-[#242A57] hover:bg-gray-100 rounded-lg transition-colors"
-              onClick={() => setIsMenuOpen(!isMenuOpen)}
-            >
-              {isMenuOpen ? <X className="w-7 h-7" /> : <Menu className="w-7 h-7" />}
-            </button>
+            )}
           </div>
+
+          <Link
+            to="/ofertas"
+            className="flex items-center gap-1.5 text-sm font-medium text-[#232A56] transition-colors hover:text-[#DD7126]"
+          >
+            <Percent className="h-3.5 w-3.5 text-[#DD7126]" />
+            Ofertas
+          </Link>
+
+          <Link
+            to="/recetas"
+            className="flex items-center gap-1.5 rounded-full bg-[#0F93B9]/10 px-4 py-1.5 text-sm font-medium text-[#0F93B9] transition-all hover:bg-[#0F93B9] hover:text-white"
+          >
+            <UtensilsCrossed className="h-3.5 w-3.5" />
+            Recetas del Mar
+          </Link>
+        </nav>
+
+        {/* Acciones derecha */}
+        <div className="flex items-center gap-2 sm:gap-3">
+          {/* Lupa buscador (abre barra limpia) */}
+          <button
+            onClick={() => setIsSearchOpen(!isSearchOpen)}
+            aria-label="Buscar productos"
+            className={`hidden h-10 w-10 items-center justify-center rounded-full transition-all md:flex ${
+              isSearchOpen
+                ? "bg-[#232A56] text-white"
+                : "text-[#232A56] hover:bg-[#232A56]/5 hover:text-[#DD7126]"
+            }`}
+          >
+            {isSearchOpen ? (
+              <X className="h-4 w-4" />
+            ) : (
+              <Search className="h-4 w-4" />
+            )}
+          </button>
+
+          {/* Usuario */}
+          <div
+            onClick={() => !user && navigate("/auth")}
+            className="group flex cursor-pointer items-center gap-2.5 rounded-full py-1 pl-1 pr-3 transition-colors hover:bg-[#232A56]/5"
+          >
+            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#232A56] text-white transition-colors group-hover:bg-[#DD7126]">
+              <User className="h-4 w-4" />
+            </div>
+            <div className="hidden flex-col leading-tight sm:flex">
+              <span className="text-xs font-semibold text-[#232A56]">
+                {user ? user.first_name : "Ingresar"}
+              </span>
+              {user && (
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleLogout();
+                  }}
+                  className="text-left text-[10px] font-medium text-[#DD7126] hover:underline"
+                >
+                  Salir
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Carrito */}
+          <Link
+            to="/carrito"
+            aria-label="Ver carrito"
+            className="relative flex h-10 w-10 items-center justify-center rounded-full border border-[#232A56]/15 text-[#232A56] transition-all hover:border-[#232A56] hover:bg-[#232A56] hover:text-white active:scale-95"
+          >
+            <ShoppingCart className="h-4 w-4" />
+            {cartCount > 0 && (
+              <span className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full border-2 border-white bg-[#DD7126] text-[10px] font-bold text-white">
+                {cartCount}
+              </span>
+            )}
+          </Link>
+
+          {/* Botón menú móvil */}
+          <button
+            className="flex h-10 w-10 items-center justify-center rounded-full text-[#232A56] transition-colors hover:bg-[#232A56]/5 xl:hidden"
+            onClick={() => setIsMenuOpen(!isMenuOpen)}
+            aria-label="Abrir menú"
+          >
+            {isMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </button>
         </div>
       </div>
 
-      {/* MENÚ MÓVIL */}
-      <div className={`fixed inset-0 top-[112px] bg-white z-50 xl:hidden transition-transform duration-300 ease-in-out ${isMenuOpen ? 'translate-x-0' : 'translate-x-full'}`}>
-        <div className="p-6 space-y-6 h-full flex flex-col overflow-y-auto">
-          <form onSubmit={handleSearch} className="relative flex items-center bg-gray-100 rounded-2xl p-1 shadow-inner border border-gray-100">
+      {/* =========================================
+          3. BARRA DE BÚSQUEDA DESPLEGABLE (PC)
+      ========================================= */}
+      {isSearchOpen && (
+        <div className="hidden border-t border-[#232A56]/10 bg-[#FAF9F6] px-4 py-4 md:block">
+          <form
+            onSubmit={handleSearch}
+            className="mx-auto flex max-w-2xl items-center gap-3 rounded-full bg-white px-5 py-2.5 shadow-sm ring-1 ring-[#232A56]/15 focus-within:ring-2 focus-within:ring-[#0F93B9]"
+          >
+            <Search className="h-4 w-4 shrink-0 text-[#0F93B9]" />
+            <input
+              ref={searchInputRef}
+              type="text"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder="Buscar camarones, filetes, salmón, pescados..."
+              className="w-full bg-transparent text-sm text-[#232A56] outline-none placeholder:text-[#232A56]/40"
+            />
+            <button
+              type="submit"
+              className="shrink-0 rounded-full bg-[#232A56] px-5 py-1.5 text-xs font-medium text-white transition-colors hover:bg-[#DD7126]"
+            >
+              Buscar
+            </button>
+          </form>
+        </div>
+      )}
+
+      {/* =========================================
+          4. MENÚ MÓVIL MINIMALISTA
+      ========================================= */}
+      <div
+        className={`fixed inset-x-0 bottom-0 top-[108px] z-50 bg-[#FAF9F6] transition-transform duration-300 ease-in-out xl:hidden ${
+          isMenuOpen ? "translate-x-0" : "translate-x-full"
+        }`}
+      >
+        <div className="flex h-full flex-col overflow-y-auto p-6">
+          <form
+            onSubmit={handleSearch}
+            className="mb-6 flex items-center gap-2 rounded-full bg-white px-4 py-2.5 ring-1 ring-[#232A56]/15 focus-within:ring-[#0F93B9]"
+          >
+            <Search className="h-4 w-4 text-[#0F93B9]" />
             <input
               type="text"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder="¿Qué estás buscando hoy?"
-              className="w-full bg-transparent py-3 px-4 outline-none text-sm font-medium"
+              className="w-full bg-transparent text-sm text-[#232A56] outline-none"
             />
-            <button type="submit" className="bg-[#DE6E28] text-white p-2.5 rounded-xl shadow-md">
-              <Search className="w-5 h-5" />
+            <button
+              type="submit"
+              className="rounded-full bg-[#DD7126] px-4 py-1.5 text-xs font-medium text-white"
+            >
+              Ir
             </button>
           </form>
 
-          <nav className="flex flex-col gap-2">
-            <Link to="/" onClick={() => setIsMenuOpen(false)} className="flex items-center justify-between p-4 bg-gray-50 rounded-2xl text-[15px] font-bold text-[#242A57]">
-              Inicio <ChevronRight className="w-4 h-4 text-gray-400" />
-            </Link>
-            <Link to="/productos" onClick={() => setIsMenuOpen(false)} className="flex items-center justify-between p-4 bg-gray-50 rounded-2xl text-[15px] font-bold text-[#242A57]">
-              Productos y Catálogo <ChevronRight className="w-4 h-4 text-gray-400" />
-            </Link>
-
-            <div className="pl-4 space-y-2 border-l-2 border-orange-200 my-1">
-            {categories.map((cat) => (
-                <Link
-                  key={cat.id}
-                  to={`/categoria/${cat.slug || cat.id}`}
-                  onClick={() => setIsMenuOpen(false)}
-                  className="block py-1.5 text-sm font-medium text-gray-600 hover:text-[#DE6E28]"
-                >
-                  • {cat.nombre}
-                </Link>
-              ))}
-            </div>
-
-            <Link to="/ofertas" onClick={() => setIsMenuOpen(false)} className="flex items-center justify-between p-4 bg-gray-50 rounded-2xl text-[15px] font-bold text-[#242A57]">
-              <span className="flex items-center gap-2"><Percent className="w-4 h-4 text-[#DE6E28]" /> Ofertas</span>
-              <ChevronRight className="w-4 h-4 text-gray-400" />
+          <nav className="flex flex-col gap-1.5">
+            <Link
+              to="/"
+              onClick={() => setIsMenuOpen(false)}
+              className="flex items-center justify-between rounded-2xl bg-white px-5 py-3.5 text-sm font-semibold text-[#232A56] ring-1 ring-[#232A56]/5"
+            >
+              Inicio
+              <ChevronRight className="h-4 w-4 text-[#232A56]/30" />
             </Link>
 
-            {/* Botón de Recetas en Móvil */}
-            <Link to="/recetas" onClick={() => setIsMenuOpen(false)} className="flex items-center justify-between p-4 bg-orange-50 rounded-2xl text-[15px] font-black text-[#DE6E28] border border-orange-100">
-              <span className="flex items-center gap-2"><UtensilsCrossed className="w-4 h-4" /> Recetas del Mar</span>
-              <ChevronRight className="w-4 h-4 text-[#DE6E28]" />
+            <Link
+              to="/productos"
+              onClick={() => setIsMenuOpen(false)}
+              className="flex items-center justify-between rounded-2xl bg-white px-5 py-3.5 text-sm font-semibold text-[#232A56] ring-1 ring-[#232A56]/5"
+            >
+              Catálogo completo
+              <ChevronRight className="h-4 w-4 text-[#232A56]/30" />
+            </Link>
+
+            {categories.length > 0 && (
+              <div className="my-2 ml-4 space-y-1 border-l-2 border-[#0F93B9]/30 pl-4">
+                {categories.map((cat) => (
+                  <Link
+                    key={cat.id}
+                    to={`/categoria/${cat.slug || cat.id}`}
+                    onClick={() => setIsMenuOpen(false)}
+                    className="block py-1.5 text-sm text-[#232A56]/75 hover:text-[#0F93B9]"
+                  >
+                    {cat.nombre}
+                  </Link>
+                ))}
+              </div>
+            )}
+
+            <Link
+              to="/ofertas"
+              onClick={() => setIsMenuOpen(false)}
+              className="flex items-center justify-between rounded-2xl bg-white px-5 py-3.5 text-sm font-semibold text-[#232A56] ring-1 ring-[#232A56]/5"
+            >
+              <span className="flex items-center gap-2">
+                <Percent className="h-4 w-4 text-[#DD7126]" /> Ofertas
+              </span>
+              <ChevronRight className="h-4 w-4 text-[#232A56]/30" />
+            </Link>
+
+            <Link
+              to="/recetas"
+              onClick={() => setIsMenuOpen(false)}
+              className="flex items-center justify-between rounded-2xl bg-[#0F93B9]/10 px-5 py-3.5 text-sm font-semibold text-[#0F93B9]"
+            >
+              <span className="flex items-center gap-2">
+                <UtensilsCrossed className="h-4 w-4" /> Recetas del Mar
+              </span>
+              <ChevronRight className="h-4 w-4" />
             </Link>
           </nav>
 
-          <div className="pt-4 mt-auto border-t border-gray-100">
+          <div className="mt-auto border-t border-[#232A56]/10 pt-5">
             {user ? (
-              <div className="space-y-4">
-                <div className="flex items-center gap-4 p-2 bg-gray-50 rounded-2xl">
-                  <div className="bg-[#DE6E28] p-2.5 rounded-full text-white">
-                    <User className="w-5 h-5" />
+              <div className="flex items-center justify-between rounded-2xl bg-white p-3.5 ring-1 ring-[#232A56]/10">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#232A56] text-white">
+                    <User className="h-4 w-4" />
                   </div>
-                  <div className="flex flex-col leading-tight">
-                    <span className="text-[14px] font-extrabold text-[#242A57]">
-                      {user.first_name}
-                    </span>
-                    <button
-                      onClick={handleLogout}
-                      className="text-[11px] text-red-500 font-bold uppercase tracking-wider flex items-center gap-1 mt-1 hover:underline text-left"
-                    >
-                      <LogOut className="w-3.5 h-3.5" /> Cerrar sesión
-                    </button>
-                  </div>
+                  <span className="text-sm font-semibold text-[#232A56]">
+                    {user.first_name}
+                  </span>
                 </div>
+                <button
+                  onClick={handleLogout}
+                  className="flex items-center gap-1 text-xs font-medium text-[#DD7126] hover:underline"
+                >
+                  <LogOut className="h-3.5 w-3.5" /> Salir
+                </button>
               </div>
             ) : (
               <button
-                onClick={() => { setIsMenuOpen(false); navigate("/auth"); }}
-                className="w-full bg-[#242A57] text-white py-3.5 rounded-2xl font-bold text-center text-[14px]"
+                onClick={() => {
+                  setIsMenuOpen(false);
+                  navigate("/auth");
+                }}
+                className="w-full rounded-full bg-[#232A56] py-3.5 text-sm font-medium text-white transition-colors hover:bg-[#DD7126]"
               >
                 Ingresar a mi cuenta
               </button>

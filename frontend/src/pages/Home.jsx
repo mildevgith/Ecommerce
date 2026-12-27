@@ -1,12 +1,18 @@
 import { AnimatePresence, motion } from "framer-motion";
 import {
+  ArrowRight,
+  ArrowUpRight,
+  Building2,
+  Calculator,
+  Check,
+  ChefHat,
   Clock,
-  Eye,
   Globe,
+  Home as HomeIcon,
   MapPin,
-  MessageSquare,
+  MessageCircle,
+  Plus,
   ShieldCheck,
-  ShoppingCart,
   Sparkles,
   Truck,
   X,
@@ -16,15 +22,41 @@ import { Link, useSearchParams } from "react-router-dom";
 import api from "../axios";
 import { useCart } from "../context/CartContext";
 
+function getCardSpec(producto) {
+  const raw = (producto?.descripcion || "").trim();
+  if (!raw) return "Empaque al vacío · -18 °C";
+
+  const lowered = raw.toLowerCase();
+  if (lowered.includes("mixtura") || lowered.includes("océano")) {
+    return "Ideal para arroces y cazuelas · -18 °C";
+  }
+  if (lowered.includes("alta cocina") || lowered.includes("sabores")) {
+    return "Corte entero para plancha y ajillo · -18 °C";
+  }
+
+  const firstClause = raw.split(/[.;]/)[0].trim();
+  return firstClause.length > 58
+    ? `${firstClause.slice(0, 55).trim()}…`
+    : firstClause;
+}
+
 export default function Home() {
   const [index, setIndex] = useState(0);
 
   // ESTADOS DE DATOS Y BANNERS DINÁMICOS
   const [banners, setBanners] = useState([]);
   const [categories, setCategories] = useState([]);
+  const [allProducts, setAllProducts] = useState([]);
   const [productosDestacados, setProductosDestacados] = useState([]);
   const [productosOferta, setProductosOferta] = useState([]);
   const [searchResults, setSearchResults] = useState([]);
+
+  // ESTADOS DE INTERACCIÓN RÁPIDA (Cero recargas)
+  const [activePill, setActivePill] = useState("todos");
+  const [addedId, setAddedId] = useState(null);
+  const [audienceMode, setAudienceMode] = useState("hogar"); // "hogar" | "negocio"
+  const [panelTab, setPanelTab] = useState("accesos"); // "accesos" | "express" | "guia"
+  const [diners, setDiners] = useState(4);
 
   // ESTADOS PARA MODALES
   const [selectedProduct, setSelectedProduct] = useState(null);
@@ -37,11 +69,13 @@ export default function Home() {
   const searchTerm = searchParams.get("search");
 
   const whatsappNumber = "573174262521";
-  const whatsappUrl = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent("¡Hola Expomarket! Me interesa información para mi negocio.")}`;
+  const whatsappUrl = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(
+    "¡Hola Expomarket! Me interesa información para mi negocio."
+  )}`;
 
-  // RESOLUCIÓN DE URLS DE IMÁGENES (Local y Producción)
+  // RESOLUCIÓN DE URLS DE IMÁGENES
   const getImageUrl = (url = "") => {
-    if (!url) return "https://via.placeholder.com/400x300?text=Expomarket";
+    if (!url) return "https://via.placeholder.com/600x600?text=Expomarket";
     const urlStr = String(url);
     if (urlStr.startsWith("http://") || urlStr.startsWith("https://")) {
       return urlStr;
@@ -50,36 +84,52 @@ export default function Home() {
     return `${baseURL}${urlStr}`;
   };
 
+  // FEEDBACK INSTANTÁNEO AL AÑADIR AL CARRITO
+  const handleQuickAdd = (e, producto) => {
+    e.stopPropagation();
+    addToCart(producto);
+    setAddedId(producto.id);
+    setTimeout(() => setAddedId(null), 1200);
+  };
 
   // CARGA DE DATOS DESDE EL BACKEND
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const resBanners = await api.get('/banners/');
+        const resBanners = await api.get("/banners/");
         const dataBanners = resBanners.data;
-        const bannerList = Array.isArray(dataBanners) ? dataBanners : (dataBanners.results || []);
+        const bannerList = Array.isArray(dataBanners)
+          ? dataBanners
+          : dataBanners.results || [];
         setBanners(bannerList);
 
-        const resCat = await api.get('/categorias/');
+        const resCat = await api.get("/categorias/");
         const dataCat = resCat.data;
-        setCategories(Array.isArray(dataCat) ? dataCat : (dataCat.results || []));
+        setCategories(Array.isArray(dataCat) ? dataCat : dataCat.results || []);
 
         if (searchTerm) {
           const resSearch = await api.get(`/productos/?search=${searchTerm}`);
           const dataSearch = resSearch.data;
-          setSearchResults(Array.isArray(dataSearch) ? dataSearch : (dataSearch.results || []));
+          setSearchResults(
+            Array.isArray(dataSearch) ? dataSearch : dataSearch.results || []
+          );
         } else {
-          const resProd = await api.get('/productos/');
-          const listaGeneral = Array.isArray(resProd.data) ? resProd.data : (resProd.data.results || []);
+          const resProd = await api.get("/productos/");
+          const listaGeneral = Array.isArray(resProd.data)
+            ? resProd.data
+            : resProd.data.results || [];
+          setAllProducts(listaGeneral);
           setProductosDestacados(listaGeneral.slice(0, 8));
 
           try {
-            const resRec = await api.get('/productos/recomendados/');
-            const listaRecomendados = Array.isArray(resRec.data) ? resRec.data : (resRec.data.results || []);
+            const resRec = await api.get("/productos/recomendados/");
+            const listaRecomendados = Array.isArray(resRec.data)
+              ? resRec.data
+              : resRec.data.results || [];
             if (listaRecomendados.length > 0) {
-              setProductosDestacados(listaRecomendados.slice(0, 4));
+              setProductosDestacados(listaRecomendados.slice(0, 8));
             }
-          } catch (e) {
+          } catch {
             console.log("Endpoint recomendados no disponible, usando generales.");
           }
 
@@ -96,7 +146,16 @@ export default function Home() {
     fetchData();
   }, [searchTerm]);
 
-  // CARGAR PRODUCTOS DE CATEGORÍA SELECCIONADA
+  // AUTO-AVANCE SUTIL DE BANNERS
+  useEffect(() => {
+    if (banners.length <= 1) return;
+    const timer = setInterval(() => {
+      setIndex((prev) => (prev + 1) % banners.length);
+    }, 6500);
+    return () => clearInterval(timer);
+  }, [banners.length]);
+
+  // CARGAR PRODUCTOS DE CATEGORÍA SELECCIONADA (MODAL)
   useEffect(() => {
     if (!selectedCategory) {
       setCategoryProducts([]);
@@ -104,7 +163,10 @@ export default function Home() {
     }
 
     const catName = (selectedCategory.nombre || "").toLowerCase();
-    const isTransport = catName.includes("transporte") || catName.includes("logística") || catName.includes("fletes");
+    const isTransport =
+      catName.includes("transporte") ||
+      catName.includes("logística") ||
+      catName.includes("fletes");
 
     if (isTransport) {
       setLoadingCategoryProducts(false);
@@ -115,9 +177,11 @@ export default function Home() {
     const fetchCategoryProducts = async () => {
       setLoadingCategoryProducts(true);
       try {
-        const response = await api.get(`/productos/?categoria=${selectedCategory.id}`);
+        const response = await api.get(
+          `/productos/?categoria=${selectedCategory.id}`
+        );
         const data = response.data;
-        setCategoryProducts(Array.isArray(data) ? data : (data.results || []));
+        setCategoryProducts(Array.isArray(data) ? data : data.results || []);
       } catch (error) {
         console.error("Error cargando productos de la categoría:", error);
       } finally {
@@ -128,440 +192,923 @@ export default function Home() {
     fetchCategoryProducts();
   }, [selectedCategory]);
 
+  // HELPERS DE CATEGORÍAS
   const isTransportCategory = (cat) => {
     if (!cat) return false;
     const name = (cat.nombre || "").toLowerCase();
-    return name.includes("transporte") || name.includes("logística") || name.includes("fletes");
+    return (
+      name.includes("transporte") ||
+      name.includes("logística") ||
+      name.includes("fletes")
+    );
   };
 
+  const productCategories = categories.filter((c) => !isTransportCategory(c));
+  const transportCategory = categories.find((c) => isTransportCategory(c)) || {
+    nombre: "Transporte y Logística",
+    imagen: banners[0]?.imagen || "",
+  };
+
+  const getProductCountByCategory = (catId) =>
+    allProducts.filter((p) => {
+      const pCat = p.categoria?.id ?? p.categoria;
+      return String(pCat) === String(catId);
+    }).length;
+
+  // PRODUCTOS VISIBLES SEGÚN BÚSQUEDA O PÍLDORA ACTIVA
+  const displayedProducts = searchTerm
+    ? searchResults
+    : activePill === "todos"
+      ? productosDestacados
+      : activePill === "ofertas"
+        ? productosOferta
+        : allProducts.filter((p) => {
+            const pCat = p.categoria?.id ?? p.categoria;
+            return String(pCat) === String(activePill);
+          });
+
+  const expressProducts = (
+    productosOferta.length > 0 ? productosOferta : allProducts
+  ).slice(0, 2);
+
+  const recommendedGrams = diners * 200;
+
   return (
-    <main className="min-h-screen bg-slate-50/50 selection:bg-orange-200">
-      {/* HERO DINÁMICO COMPLETO CON TRANSICIONES CORREGIDAS */}
+    <main className="min-h-screen bg-[#FAF9F6] text-[#232A56] selection:bg-[#0F93B9]/20 selection:text-[#232A56]">
+      {/* =================================================================
+          SECCIÓN 1: HERO (Banner Principal Editorial)
+      ================================================================= */}
       {!searchTerm && banners.length > 0 && (
-        <section className="relative min-h-[85vh] md:h-[90vh] w-full overflow-hidden bg-gradient-to-r from-slate-950 via-slate-900 to-slate-950 flex items-center py-12 md:py-0">
+        <section className="relative h-[82vh] min-h-[580px] w-full overflow-hidden bg-[#232A56]">
           <AnimatePresence mode="wait">
             <motion.div
               key={`slide-${index}`}
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
+              initial={{ opacity: 0, scale: 1.04 }}
+              animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0 }}
-              transition={{ duration: 0.8 }}
-              className="absolute inset-0 z-0"
+              transition={{ duration: 0.9, ease: "easeOut" }}
+              className="absolute inset-0"
             >
-              {/* Imagen de fondo translúcida dinámica */}
               <img
                 src={getImageUrl(banners[index]?.imagen)}
-                className="absolute inset-0 h-full w-full object-cover opacity-125 filter blur-xs scale-105"
-                alt="Fondo Ambience"
+                className="h-full w-full object-cover object-center"
+                alt={banners[index]?.titulo || "Expomarket"}
               />
-              <div className="absolute inset-0 bg-gradient-to-r from-slate-950 via-slate-950/80 to-slate-950/60" />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#232A56]/95 via-[#232A56]/45 to-transparent" />
+              <div className="absolute inset-0 bg-gradient-to-r from-[#232A56]/90 via-[#232A56]/35 to-transparent" />
             </motion.div>
           </AnimatePresence>
 
-          <div className="relative z-10 mx-auto max-w-7xl w-full px-6 flex flex-col md:flex-row items-center justify-between gap-10">
-            {/* Lado Izquierdo: Textos y Botones */}
+          <div className="relative z-10 mx-auto flex h-full max-w-7xl flex-col justify-end px-6 pb-16 md:pb-24">
             <AnimatePresence mode="wait">
               <motion.div
                 key={`text-${index}`}
-                initial={{ x: -30, opacity: 0 }}
-                animate={{ x: 0, opacity: 1 }}
-                exit={{ x: 30, opacity: 0 }}
-                transition={{ duration: 0.6 }}
-                className="max-w-xl text-center md:text-left"
+                initial={{ y: 20, opacity: 0 }}
+                animate={{ y: 0, opacity: 1 }}
+                exit={{ y: -15, opacity: 0 }}
+                transition={{ duration: 0.55 }}
+                className="max-w-2xl"
               >
-                <span className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[#DE6E28]/20 border border-[#DE6E28]/40 text-orange-300 text-xs font-bold uppercase tracking-widest backdrop-blur-md mb-4">
-                  <Sparkles className="w-3.5 h-3.5" /> Exclusivo en Cali
-                </span>
-
-
-                <h1 className="text-2xl sm:text-3xl md:text-4xl font-black leading-tight">
-                  <span className="block text-coral-expomar">
-                    {banners[index]?.titulo || ""}
-                  </span>
-                  <span className="block mt-2 text-coral-expomar">
-                    {banners[index]?.descripcion || ""}
-                  </span>
-                </h1>
-
-                <p className="mt-3 text-blue-expomar text-sm md:text-base font-semibold">
-                  Productos seleccionados con calidad.
+                <p className="mb-4 inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.22em] text-[#0F93B9]">
+                  <Sparkles className="h-3.5 w-3.5" />
+                  Selección del mar · Cali
                 </p>
 
+                <h1 className="text-4xl font-semibold leading-[1.08] tracking-tight text-white sm:text-5xl md:text-6xl">
+                  {banners[index]?.titulo ||
+                    "Mariscos de exportación en tu mesa."}
+                </h1>
 
+                {banners[index]?.descripcion && (
+                  <p className="mt-4 max-w-lg text-base font-normal text-white/80 md:text-lg">
+                    {banners[index]?.descripcion}
+                  </p>
+                )}
 
-                <div className="mt-8 flex flex-col sm:flex-row justify-center md:justify-start gap-4">
+                <div className="mt-9 flex flex-wrap items-center gap-5">
                   <Link
                     to="/productos"
-                    className="rounded-2xl bg-[#DE6E28] px-8 py-3.5 font-bold text-white shadow-lg shadow-orange-500/30 hover:bg-[#c55d1f] hover:scale-105 transition-all text-center"
+                    className="group inline-flex items-center gap-2.5 rounded-full bg-[#DD7126] px-7 py-3.5 text-sm font-semibold text-white transition-all hover:bg-white hover:text-[#232A56]"
                   >
-                    🛒 Ver Catálogo
+                    Explorar catálogo
+                    <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
                   </Link>
+
                   <a
                     href={whatsappUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="rounded-2xl bg-emerald-600 px-8 py-3.5 font-bold text-white shadow-lg shadow-emerald-600/30 hover:bg-emerald-700 hover:scale-105 transition-all flex items-center justify-center gap-2"
+                    className="inline-flex items-center gap-2 text-sm font-medium text-white/90 underline-offset-4 transition-colors hover:text-[#0F93B9] hover:underline"
                   >
-                    <MessageSquare size={20} /> Pedir por WhatsApp
+                    <MessageCircle className="h-4 w-4 text-[#0F93B9]" />
+                    Pedido mayorista por WhatsApp
                   </a>
                 </div>
               </motion.div>
             </AnimatePresence>
 
-            {/* Lado Derecho: Imagen Circular Destacada que rotará con el carrusel */}
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={`img-${index}`}
-                initial={{ scale: 0.9, opacity: 0, rotate: -3 }}
-                animate={{ scale: 1, opacity: 1, rotate: 0 }}
-                exit={{ scale: 0.9, opacity: 0, rotate: 3 }}
-                transition={{ duration: 0.6 }}
-                className="relative hidden md:block"
-              >
-                <div className="absolute -top-6 -right-6 bg-[#DE6E28] text-white font-black rounded-full px-4 py-2 text-sm shadow-lg z-20">
-                  30% OFF
-                </div>
-                <img
-                  src={getImageUrl(banners[index]?.imagen)}
-                  alt={banners[index]?.titulo || "Plato destacado"}
-                  className="w-[320px] md:w-[400px] h-[320px] md:h-[400px] object-cover rounded-full border-4 border-[#DE6E28] shadow-2xl"
-                />
-              </motion.div>
-            </AnimatePresence>
+            {banners.length > 1 && (
+              <div className="mt-10 flex items-center gap-2">
+                {banners.map((_, i) => (
+                  <button
+                    key={i}
+                    onClick={() => setIndex(i)}
+                    aria-label={`Ver banner ${i + 1}`}
+                    className={`h-1 rounded-full transition-all duration-300 ${
+                      i === index
+                        ? "w-10 bg-[#DD7126]"
+                        : "w-3 bg-white/30 hover:bg-[#0F93B9]"
+                    }`}
+                  />
+                ))}
+              </div>
+            )}
           </div>
         </section>
       )}
 
-      {/* SECCIÓN DE CARACTERÍSTICAS */}
+      {/* =================================================================
+          SECCIÓN 2: FRANJA DE CONFIANZA
+      ================================================================= */}
       {!searchTerm && (
-        <section className="bg-white py-12 border-b border-gray-100 shadow-xs">
-          <div className="mx-auto max-w-7xl px-6 grid grid-cols-1 md:grid-cols-3 gap-8 text-center">
-            <div className="flex flex-col items-center">
-              <div className="mb-4 p-3 bg-orange-50 rounded-2xl text-[#DE6E28]">
-                <Truck size={28} />
-              </div>
-              <h3 className="font-bold text-[#242A57]">Envíos en Cali</h3>
-              <p className="text-sm text-gray-500 mt-1">Llegamos a todo el sur y la ciudad.</p>
-            </div>
-            <div className="flex flex-col items-center border-x border-gray-100">
-              <div className="mb-4 p-3 bg-orange-50 rounded-2xl text-[#DE6E28]">
-                <ShieldCheck size={28} />
-              </div>
-              <h3 className="font-bold text-[#242A57]">Calidad Premium</h3>
-              <p className="text-sm text-gray-500 mt-1">Productos seleccionados rigurosamente.</p>
-            </div>
-            <div className="flex flex-col items-center">
-              <div className="mb-4 p-3 bg-orange-50 rounded-2xl text-[#DE6E28]">
-                <Clock size={28} />
-              </div>
-              <h3 className="font-bold text-[#242A57]">Cadena de Frío</h3>
-              <p className="text-sm text-gray-500 mt-1">Garantizamos la temperatura ideal.</p>
-            </div>
+        <section className="border-b border-[#232A56]/10 bg-white/80 backdrop-blur-sm">
+          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-6 py-4 text-xs font-medium tracking-wide text-[#232A56]/80 md:justify-around">
+            <span className="inline-flex items-center gap-2">
+              <Truck className="h-4 w-4 text-[#0F93B9]" />
+              Envío refrigerado en Cali
+            </span>
+            <span className="inline-flex items-center gap-2">
+              <ShieldCheck className="h-4 w-4 text-[#0F93B9]" />
+              Calidad de exportación
+            </span>
+            <span className="inline-flex items-center gap-2">
+              <Clock className="h-4 w-4 text-[#0F93B9]" />
+              Cadena de frío garantizada
+            </span>
           </div>
         </section>
       )}
 
-      {/* PRODUCTOS RECOMENDADOS / BÚSQUEDA */}
-      <section className="mx-auto max-w-7xl px-6 py-16">
-        <div className="flex items-center justify-between mb-10">
+      {/* =================================================================
+          SECCIÓN 3: DESTACADOS Y BÚSQUEDA
+      ================================================================= */}
+      <section className="mx-auto max-w-7xl px-6 py-16 md:py-24">
+        <div className="mb-10 flex flex-col justify-between gap-6 md:flex-row md:items-end">
           <div>
-            <span className="text-xs font-black uppercase tracking-widest text-[#DE6E28] block mb-1">Selección Especial</span>
-            <h2 className="text-3xl font-black text-[#242A57]">
-              {searchTerm ? `Resultados para: "${searchTerm}"` : "Nuestros Recomendados"}
+            <span className="mb-2 block text-[11px] font-semibold uppercase tracking-[0.2em] text-[#0F93B9]">
+              {searchTerm ? "Búsqueda" : "Destacados"}
+            </span>
+            <h2 className="text-3xl font-semibold tracking-tight text-[#232A56] md:text-4xl">
+              {searchTerm
+                ? `Resultados para "${searchTerm}"`
+                : "Selección destacada"}
             </h2>
+            <p className="mt-2 text-sm text-[#232A56]/60">
+              {searchTerm
+                ? `${displayedProducts.length} productos encontrados`
+                : "Toca el botón + para añadir al carrito sin salir de la página."}
+            </p>
           </div>
-          {searchTerm && (
-            <Link to="/" className="text-[#DE6E28] font-bold hover:underline flex items-center gap-2">
+
+          {searchTerm ? (
+            <Link
+              to="/"
+              className="text-sm font-medium text-[#DD7126] underline-offset-4 hover:underline"
+            >
               Limpiar búsqueda
             </Link>
+          ) : (
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                onClick={() => setActivePill("todos")}
+                className={`rounded-full px-4 py-2 text-xs font-medium transition-all ${
+                  activePill === "todos"
+                    ? "bg-[#232A56] text-white"
+                    : "bg-white text-[#232A56]/70 ring-1 ring-[#232A56]/15 hover:bg-[#0F93B9]/10 hover:text-[#0F93B9]"
+                }`}
+              >
+                Todos
+              </button>
+
+              {productosOferta.length > 0 && (
+                <button
+                  onClick={() => setActivePill("ofertas")}
+                  className={`rounded-full px-4 py-2 text-xs font-medium transition-all ${
+                    activePill === "ofertas"
+                      ? "bg-[#DD7126] text-white"
+                      : "bg-white text-[#DD7126] ring-1 ring-[#DD7126]/30 hover:bg-[#DD7126]/10"
+                  }`}
+                >
+                  Ofertas
+                </button>
+              )}
+
+              {productCategories.slice(0, 4).map((cat) => (
+                <button
+                  key={cat.id}
+                  onClick={() => setActivePill(cat.id)}
+                  className={`rounded-full px-4 py-2 text-xs font-medium transition-all ${
+                    activePill === cat.id
+                      ? "bg-[#232A56] text-white"
+                      : "bg-white text-[#232A56]/70 ring-1 ring-[#232A56]/15 hover:bg-[#0F93B9]/10 hover:text-[#0F93B9]"
+                  }`}
+                >
+                  {cat.nombre}
+                </button>
+              ))}
+            </div>
           )}
         </div>
 
-        <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
-          {(searchTerm ? searchResults : productosDestacados).map((producto, idx) => (
-            <div
-              key={producto.id ? `prod-${producto.id}` : `prod-fallback-${idx}`}
-              className="group bg-white rounded-3xl overflow-hidden border border-gray-100 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col justify-between"
-            >
-              <div>
-                <div className="relative overflow-hidden h-64 bg-gray-100">
-                  <img
-                    src={getImageUrl(producto.imagen)}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                    alt={producto.nombre}
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-4">
-                    <button
-                      onClick={() => setSelectedProduct(producto)}
-                      className="w-full bg-white/90 backdrop-blur-md text-[#242A57] py-2 rounded-xl text-xs font-extrabold shadow-md hover:bg-white transition-all flex items-center justify-center gap-1.5"
-                    >
-                      <Eye size={14} /> Vista Rápida
-                    </button>
-                  </div>
-                  <div className="absolute top-4 left-4 bg-white/90 backdrop-blur-md text-[#242A57] text-[10px] font-black uppercase tracking-wider px-3 py-1 rounded-full shadow-xs">
-                    Fresco
-                  </div>
-                </div>
-
-                <div className="p-6 pb-2">
-                  <h3 className="text-lg font-black text-[#242A57] group-hover:text-[#DE6E28] transition-colors line-clamp-1">{producto.nombre}</h3>
-                  <p className="text-gray-500 text-xs mt-1.5 line-clamp-2">
-                    {producto.descripcion || "Selección marina de alta calidad para tu mesa."}
-                  </p>
-                  <p className="mt-3 text-[#242A57] font-black text-xl">
-                    ${producto.precio ? Number(producto.precio).toLocaleString("es-CO") : "0"}{" "}
-                    <span className="text-xs text-gray-400 font-bold">/ lb o kg</span>
-                  </p>
-                </div>
-              </div>
-
-              <div className="p-6 pt-3 space-y-2.5">
-                <div className="flex gap-2">
-                  <button
-                    onClick={() => addToCart(producto)}
-                    className="flex-1 bg-[#242A57] text-white py-3 rounded-2xl text-xs font-extrabold hover:bg-[#DE6E28] transition-all shadow-sm flex items-center justify-center gap-2"
-                  >
-                    <ShoppingCart size={16} /> Añadir
-                  </button>
-                  <button
-                    onClick={() => setSelectedProduct(producto)}
-                    className="px-4 py-3 rounded-2xl text-xs font-bold text-gray-600 bg-gray-50 hover:bg-gray-100 border border-gray-200 transition-all"
-                  >
-                    Detalles
-                  </button>
-                </div>
-                <a
-                  href={`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(`¡Hola Expomarket! Me interesa información sobre Ventas Mayoristas para el producto: ${producto.nombre}`)}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="w-full bg-emerald-600 text-white py-3 rounded-2xl text-xs font-extrabold hover:bg-emerald-700 transition-all flex items-center justify-center gap-2 shadow-sm"
-                >
-                  <MessageSquare size={16} /> Ventas Mayoristas
-                </a>
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* SECCIÓN: OFERTAS */}
-      {!searchTerm && productosOferta.length > 0 && (
-        <section className="mx-auto max-w-7xl px-6 py-12 border-t border-gray-100">
-          <div className="flex items-center justify-between mb-10">
-            <div>
-              <span className="text-xs font-black uppercase tracking-widest text-[#DE6E28] mb-1 block">
-                Ahorra Hoy
-              </span>
-              <h2 className="text-3xl font-black text-[#242A57]">
-                Ofertas Imperdibles 🔥
-              </h2>
-            </div>
+        {displayedProducts.length === 0 ? (
+          <div className="rounded-3xl bg-white py-20 text-center text-sm text-[#232A56]/50 ring-1 ring-[#232A56]/10">
+            No encontramos productos en esta selección.
           </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-4">
+            {displayedProducts.map((producto, idx) => {
+              const hasOffer =
+                producto.en_oferta || producto.precio_oferta != null;
+              const isAdded = addedId === producto.id;
+              const categoryLabel = producto.categoria?.nombre || "Línea marina";
+              const unitLabel = producto.unidad || "lb / kg";
 
-          <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
-            {productosOferta.map((producto, idx) => (
-              <div
-                key={producto.id ? `oferta-${producto.id}` : `oferta-fallback-${idx}`}
-                className="group bg-white rounded-3xl overflow-hidden border border-orange-100 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col justify-between"
-              >
-                <div>
-                  <div className="relative overflow-hidden h-64 bg-gray-100">
-                    <div className="absolute top-4 left-4 z-10 bg-[#DE6E28] text-white text-[10px] font-black px-3 py-1 rounded-full uppercase tracking-wider shadow-sm">
-                      Oferta
-                    </div>
+              return (
+                <motion.article
+                  key={producto.id ? `prod-${producto.id}` : `prod-${idx}`}
+                  layout
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.35 }}
+                  onClick={() => setSelectedProduct(producto)}
+                  className="group cursor-pointer select-none"
+                >
+                  <div className="relative aspect-[4/4.3] w-full overflow-hidden rounded-3xl bg-[#232A56]/5 ring-1 ring-[#232A56]/10">
                     <img
                       src={getImageUrl(producto.imagen)}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                       alt={producto.nombre}
+                      className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+                      onError={(e) => {
+                        e.currentTarget.src =
+                          "https://via.placeholder.com/600x600?text=Expomarket";
+                      }}
                     />
+
+                    {hasOffer && (
+                      <span className="absolute left-3.5 top-3.5 rounded-full bg-[#DD7126] px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-white shadow-sm">
+                        Oferta
+                      </span>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={(e) => handleQuickAdd(e, producto)}
+                      aria-label={`Añadir ${producto.nombre} al carrito`}
+                      className={`absolute bottom-3.5 right-3.5 flex h-11 w-11 items-center justify-center rounded-full shadow-lg transition-all duration-300 ${
+                        isAdded
+                          ? "scale-110 bg-[#0F93B9] text-white"
+                          : "bg-white/95 text-[#232A56] backdrop-blur-md hover:scale-105 hover:bg-[#DD7126] hover:text-white"
+                      }`}
+                    >
+                      {isAdded ? (
+                        <Check className="h-5 w-5" />
+                      ) : (
+                        <Plus className="h-5 w-5" />
+                      )}
+                    </button>
                   </div>
-                  <div className="p-6 pb-2">
-                    <h3 className="text-lg font-black text-[#242A57] group-hover:text-[#DE6E28] transition-colors line-clamp-1">{producto.nombre}</h3>
-                    <div className="mt-3 flex items-baseline gap-2 font-bold">
-                      {producto.precio_oferta ? (
-                        <>
-                          <span className="text-gray-400 line-through text-xs font-semibold">
+
+                  <div className="mt-3.5 flex items-start justify-between gap-4 px-0.5">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#0F93B9]">
+                        <span className="truncate">{categoryLabel}</span>
+                        <span className="text-[#232A56]/25">•</span>
+                        <span className="shrink-0 text-[#232A56]/55">-18 °C</span>
+                      </div>
+
+                      <h3 className="mt-1 truncate text-[15px] font-semibold tracking-tight text-[#232A56] transition-colors group-hover:text-[#DD7126] md:text-base">
+                        {producto.nombre}
+                      </h3>
+
+                      <p className="mt-1 truncate text-xs text-[#232A56]/60">
+                        {getCardSpec(producto)}
+                      </p>
+                    </div>
+
+                    <div className="shrink-0 text-right leading-tight">
+                      <div className="flex items-baseline justify-end gap-1.5">
+                        {producto.precio_oferta && (
+                          <span className="text-[11px] font-medium text-[#232A56]/40 line-through">
                             ${Number(producto.precio).toLocaleString("es-CO")}
                           </span>
-                          <span className="text-[#DE6E28] text-2xl font-black">
-                            ${Number(producto.precio_oferta).toLocaleString("es-CO")}
-                          </span>
-                        </>
-                      ) : (
-                        <span className="text-[#DE6E28] text-2xl font-black">
-                          ${Number(producto.precio).toLocaleString("es-CO")}
+                        )}
+                        <span
+                          className={`text-base font-semibold tabular-nums ${
+                            hasOffer ? "text-[#DD7126]" : "text-[#232A56]"
+                          }`}
+                        >
+                          $
+                          {producto.precio_oferta != null || producto.precio
+                            ? Number(
+                                producto.precio_oferta ?? producto.precio
+                              ).toLocaleString("es-CO")
+                            : "0"}
                         </span>
-                      )}
-                      <span className="text-xs text-gray-400 font-bold">/ lb o kg</span>
+                      </div>
+                      <span className="mt-0.5 block text-[11px] text-[#232A56]/50">
+                        / {unitLabel}
+                      </span>
                     </div>
                   </div>
-                </div>
-
-                <div className="p-6 pt-3 space-y-2.5">
-                  <div className="flex gap-2">
-                    <button
-                      onClick={() => addToCart(producto)}
-                      className="flex-1 bg-[#242A57] text-white py-3 rounded-2xl text-xs font-extrabold hover:bg-[#DE6E28] transition-all shadow-sm flex items-center justify-center gap-2"
-                    >
-                      <ShoppingCart size={16} /> Añadir
-                    </button>
-                    <button
-                      onClick={() => setSelectedProduct(producto)}
-                      className="px-4 py-3 rounded-2xl text-xs font-bold text-gray-600 bg-gray-50 hover:bg-gray-100 border border-gray-200 transition-all"
-                    >
-                      Detalles
-                    </button>
-                  </div>
-                  <a
-                    href={`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(`¡Hola Expomarket! Me interesa información sobre Ventas Mayoristas para el producto en oferta: ${producto.nombre}`)}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="w-full bg-emerald-600 text-white py-3 rounded-2xl text-xs font-extrabold hover:bg-emerald-700 transition-all flex items-center justify-center gap-2 shadow-sm"
-                  >
-                    <MessageSquare size={16} /> Ventas Mayoristas
-                  </a>
-                </div>
-              </div>
-            ))}
+                </motion.article>
+              );
+            })}
           </div>
-        </section>
-      )}
+        )}
 
-      {/* CATEGORÍAS */}
+        {!searchTerm && (
+          <div className="mt-14 text-center">
+            <Link
+              to="/productos"
+              className="inline-flex items-center gap-2 rounded-full border border-[#232A56]/25 px-8 py-3 text-sm font-medium text-[#232A56] transition-all hover:border-[#232A56] hover:bg-[#232A56] hover:text-white"
+            >
+              Ver todo el catálogo
+              <ArrowUpRight className="h-4 w-4" />
+            </Link>
+          </div>
+        )}
+      </section>
+
+      {/* =================================================================
+          SECCIÓN 4: CATEGORÍAS Y SERVICIOS
+      ================================================================= */}
       {!searchTerm && categories.length > 0 && (
-        <section className="mx-auto max-w-7xl px-6 py-12 border-t border-gray-100">
-          <span className="text-xs font-black uppercase tracking-widest text-[#DE6E28] mb-1 block">Explora por Tipo</span>
-          <h2 className="text-3xl font-black text-[#242A57] mb-10">¿Qué se te antoja hoy?</h2>
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
-            {categories.map((cat, idx) => (
-              <motion.div
-                key={cat.id ? `cat-${cat.id}` : `cat-fallback-${idx}`}
-                whileHover={{ y: -6 }}
-                className="relative overflow-hidden rounded-3xl bg-slate-200 h-80 group shadow-md"
-              >
-                <img
-                  src={getImageUrl(cat.imagen)}
-                  className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-110"
-                  alt={cat.nombre}
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#242A57]/90 via-slate-900/40 to-transparent p-8 flex flex-col justify-end">
-                  <h3 className="text-2xl font-black text-white uppercase mb-3">{cat.nombre}</h3>
-                  <div className="flex flex-col gap-2 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                    <button
-                      onClick={() => setSelectedCategory(cat)}
-                      className="w-full rounded-2xl bg-white text-[#242A57] py-2.5 text-xs font-black shadow-md hover:bg-orange-50 transition-colors flex items-center justify-center gap-1.5"
-                    >
-                      <Eye size={14} /> Vista Rápida Categoría
-                    </button>
-                    {!isTransportCategory(cat) && (
-                      <Link
-                        to={`/categoria/${cat.slug || cat.id}`}
-                        className="text-orange-300 font-bold text-xs hover:underline text-center pt-1"
-                      >
-                        Ver selección premium →
-                      </Link>
+        <section className="mx-auto max-w-7xl px-6 pb-24">
+          <div className="mb-10 flex flex-col justify-between gap-4 md:flex-row md:items-end">
+            <div>
+              <span className="mb-2 block text-[11px] font-semibold uppercase tracking-[0.2em] text-[#0F93B9]">
+                Categorías & Servicios
+              </span>
+              <h2 className="text-3xl font-semibold tracking-tight text-[#232A56] md:text-4xl">
+                Explora por categoría
+              </h2>
+              <p className="mt-2 text-sm text-[#232A56]/60">
+                Compra directa por tipo de producto o soluciones para tu hogar y
+                negocio.
+              </p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+            {/* BLOQUE A: Categorías de Producto */}
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:col-span-8">
+              {productCategories.map((cat, idx) => {
+                const count = getProductCountByCategory(cat.id);
+                return (
+                  <motion.button
+                    key={cat.id ? `cat-${cat.id}` : `cat-${idx}`}
+                    whileHover={{ y: -4 }}
+                    onClick={() => setSelectedCategory(cat)}
+                    className={`group relative overflow-hidden rounded-3xl bg-[#232A56]/10 text-left ${
+                      idx === 0
+                        ? "h-72 sm:col-span-2 sm:h-80"
+                        : "h-64 sm:h-72"
+                    }`}
+                  >
+                    <img
+                      src={getImageUrl(cat.imagen)}
+                      className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+                      alt={cat.nombre}
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#232A56]/90 via-[#232A56]/30 to-transparent" />
+
+                    {count > 0 && (
+                      <span className="absolute left-5 top-5 rounded-full bg-white/90 px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-[#232A56] backdrop-blur-md">
+                        {count} {count === 1 ? "producto" : "productos"}
+                      </span>
                     )}
+
+                    <div className="absolute inset-x-0 bottom-0 flex items-end justify-between p-6">
+                      <div>
+                        <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#0F93B9]">
+                          Colección
+                        </span>
+                        <h3 className="mt-1 text-2xl font-semibold text-white">
+                          {cat.nombre}
+                        </h3>
+                      </div>
+                      <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white/95 text-[#232A56] transition-all duration-300 group-hover:rotate-45 group-hover:bg-[#DD7126] group-hover:text-white">
+                        <ArrowUpRight className="h-5 w-5" />
+                      </span>
+                    </div>
+                  </motion.button>
+                );
+              })}
+            </div>
+
+            {/* BLOQUE B: Panel de Soluciones Hogar / Negocio con Pestañas */}
+            <aside className="flex flex-col justify-between rounded-3xl bg-[#232A56] p-7 text-white lg:col-span-4">
+              <div>
+                <div className="mb-4 flex items-center justify-between gap-3">
+                  <span className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#0F93B9]">
+                    ¿Qué necesitas hoy?
+                  </span>
+
+                  <div className="inline-flex rounded-full bg-white/10 p-1">
+                    <button
+                      onClick={() => {
+                        setAudienceMode("hogar");
+                        setPanelTab("accesos");
+                      }}
+                      className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-medium transition-all ${
+                        audienceMode === "hogar"
+                          ? "bg-[#DD7126] text-white"
+                          : "text-white/70 hover:text-white"
+                      }`}
+                    >
+                      <HomeIcon className="h-3 w-3" /> Hogar
+                    </button>
+                    <button
+                      onClick={() => {
+                        setAudienceMode("negocio");
+                        setPanelTab("accesos");
+                      }}
+                      className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-medium transition-all ${
+                        audienceMode === "negocio"
+                          ? "bg-[#0F93B9] text-white"
+                          : "text-white/70 hover:text-white"
+                      }`}
+                    >
+                      <Building2 className="h-3 w-3" /> Negocio
+                    </button>
                   </div>
                 </div>
-              </motion.div>
-            ))}
-          </div>
-        </section>
-      )}
 
-      {/* MODAL DE CATEGORÍAS */}
-      <AnimatePresence>
-        {selectedCategory && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-md">
-            <motion.div className="absolute inset-0" onClick={() => setSelectedCategory(null)} />
-            <motion.div className="relative bg-white rounded-3xl shadow-2xl w-full max-w-3xl overflow-hidden z-10 border border-gray-100 max-h-[85vh] flex flex-col">
-              <button onClick={() => setSelectedCategory(null)} className="absolute top-4 right-4 z-20 bg-gray-100 text-gray-700 p-2.5 rounded-full hover:bg-[#DE6E28] hover:text-white transition-colors">
-                <X size={18} />
-              </button>
-
-              <div className="p-6 border-b border-gray-100 bg-gray-50 flex items-center gap-4">
-                <div className="w-16 h-16 rounded-2xl overflow-hidden shadow-xs flex-shrink-0 bg-gray-200">
-                  <img src={getImageUrl(selectedCategory.imagen)} alt={selectedCategory.nombre} className="w-full h-full object-cover" />
+                {/* Sub-pestañas compactas del panel */}
+                <div className="mb-5 grid grid-cols-3 gap-1.5 rounded-2xl bg-white/5 p-1 text-[11px]">
+                  <button
+                    type="button"
+                    onClick={() => setPanelTab("accesos")}
+                    className={`rounded-xl py-1.5 font-medium transition-colors ${
+                      panelTab === "accesos"
+                        ? "bg-white text-[#232A56]"
+                        : "text-white/70 hover:text-white"
+                    }`}
+                  >
+                    Accesos
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPanelTab("express")}
+                    className={`rounded-xl py-1.5 font-medium transition-colors ${
+                      panelTab === "express"
+                        ? "bg-white text-[#232A56]"
+                        : "text-white/70 hover:text-white"
+                    }`}
+                  >
+                    Express
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPanelTab("guia")}
+                    className={`rounded-xl py-1.5 font-medium transition-colors ${
+                      panelTab === "guia"
+                        ? "bg-white text-[#232A56]"
+                        : "text-white/70 hover:text-white"
+                    }`}
+                  >
+                    {audienceMode === "hogar" ? "Porciones" : "Cobertura"}
+                  </button>
                 </div>
-                <div>
-                  <span className="text-[10px] font-black text-[#DE6E28] uppercase tracking-widest">
-                    {isTransportCategory(selectedCategory) ? "Servicio Logístico Especializado" : "Catálogo de Categoría"}
-                  </span>
-                  <h2 className="text-2xl font-black text-[#242A57] uppercase">{selectedCategory.nombre}</h2>
-                </div>
-              </div>
 
-              <div className="p-8 overflow-y-auto flex-1 bg-slate-50/50">
-                {isTransportCategory(selectedCategory) ? (
-                  <div className="space-y-6">
-                    <div className="bg-white p-6 rounded-2xl border border-gray-100 shadow-xs space-y-4">
-                      <h3 className="text-xl font-black text-[#242A57]">Logística y Transporte en Cadena de Frío</h3>
-                      <p className="text-gray-600 text-sm leading-relaxed">
-                        Garantizamos un control estricto de temperatura de principio a fin para alimentos congelados y refrigerados.
+                <AnimatePresence mode="wait">
+                  {panelTab === "accesos" && audienceMode === "hogar" && (
+                    <motion.div
+                      key="hogar-accesos"
+                      initial={{ opacity: 0, y: 8 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -8 }}
+                      transition={{ duration: 0.22 }}
+                      className="space-y-4"
+                    >
+                      <h3 className="text-2xl font-semibold leading-snug">
+                        Frescura lista para tu mesa en Cali.
+                      </h3>
+                      <p className="text-sm leading-relaxed text-white/70">
+                        Explora preparaciones prácticas o arma tu pedido en
+                        segundos con entrega refrigerada.
                       </p>
 
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
-                        <div className="bg-orange-50/50 p-4 rounded-xl border border-orange-100 flex flex-col items-center text-center">
-                          <MapPin className="text-[#DE6E28] mb-2" size={24} />
-                          <h4 className="font-bold text-[#242A57] text-xs">Regional / Local</h4>
-                          <p className="text-[11px] text-gray-500 mt-1">Cali y Valle del Cauca</p>
+                      <Link
+                        to="/recetas"
+                        className="group mt-4 flex items-center justify-between rounded-2xl bg-white/10 p-4 transition-all hover:bg-[#0F93B9]"
+                      >
+                        <div className="flex items-center gap-3">
+                          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/15 text-[#0F93B9] group-hover:text-white">
+                            <ChefHat className="h-5 w-5" />
+                          </div>
+                          <div>
+                            <p className="text-sm font-semibold text-white">
+                              Recetas del Mar
+                            </p>
+                            <p className="text-xs text-white/65">
+                              Ceviches, ajillo y parrilla
+                            </p>
+                          </div>
                         </div>
-                        <div className="bg-orange-50/50 p-4 rounded-xl border border-orange-100 flex flex-col items-center text-center">
-                          <Truck className="text-[#DE6E28] mb-2" size={24} />
-                          <h4 className="font-bold text-[#242A57] text-xs">Nivel Nacional</h4>
-                          <p className="text-[11px] text-gray-500 mt-1">Principales ciudades de Colombia</p>
+                        <ArrowRight className="h-4 w-4 text-white/70 transition-transform group-hover:translate-x-1" />
+                      </Link>
+
+                      <Link
+                        to="/ofertas"
+                        className="group flex items-center justify-between rounded-2xl bg-white/10 p-4 transition-all hover:bg-[#DD7126]"
+                      >
+                        <div className="flex items-center gap-3">
+                          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/15 text-[#DD7126] group-hover:text-white">
+                            <Sparkles className="h-5 w-5" />
+                          </div>
+                          <div>
+                            <p className="text-sm font-semibold text-white">
+                              Ofertas de la semana
+                            </p>
+                            <p className="text-xs text-white/65">
+                              Ahorra en cortes seleccionados
+                            </p>
+                          </div>
                         </div>
-                        <div className="bg-orange-50/50 p-4 rounded-xl border border-orange-100 flex flex-col items-center text-center">
-                          <Globe className="text-[#DE6E28] mb-2" size={24} />
-                          <h4 className="font-bold text-[#242A57] text-xs">Internacional</h4>
-                          <p className="text-[11px] text-gray-500 mt-1">Carga y exportación</p>
+                        <ArrowRight className="h-4 w-4 text-white/70 transition-transform group-hover:translate-x-1" />
+                      </Link>
+                    </motion.div>
+                  )}
+
+                  {panelTab === "accesos" && audienceMode === "negocio" && (
+                    <motion.div
+                      key="negocio-accesos"
+                      initial={{ opacity: 0, y: 8 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -8 }}
+                      transition={{ duration: 0.22 }}
+                      className="space-y-4"
+                    >
+                      <h3 className="text-2xl font-semibold leading-snug">
+                        Aliado mayorista y cadena de frío.
+                      </h3>
+                      <p className="text-sm leading-relaxed text-white/70">
+                        Abastecemos restaurantes, hoteles y casinos con precios
+                        por volumen y logística refrigerada.
+                      </p>
+
+                      <button
+                        onClick={() => setSelectedCategory(transportCategory)}
+                        className="group mt-4 flex w-full items-center justify-between rounded-2xl bg-white/10 p-4 text-left transition-all hover:bg-[#0F93B9]"
+                      >
+                        <div className="flex items-center gap-3">
+                          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/15 text-[#0F93B9] group-hover:text-white">
+                            <Truck className="h-5 w-5" />
+                          </div>
+                          <div>
+                            <p className="text-sm font-semibold text-white">
+                              Transporte y fletes
+                            </p>
+                            <p className="text-xs text-white/65">
+                              Regional, nacional e internacional
+                            </p>
+                          </div>
                         </div>
+                        <ArrowRight className="h-4 w-4 text-white/70 transition-transform group-hover:translate-x-1" />
+                      </button>
+
+                      <a
+                        href={whatsappUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="group flex items-center justify-between rounded-2xl bg-[#DD7126] p-4 transition-all hover:bg-white hover:text-[#232A56]"
+                      >
+                        <div className="flex items-center gap-3">
+                          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/20">
+                            <MessageCircle className="h-5 w-5" />
+                          </div>
+                          <div>
+                            <p className="text-sm font-semibold">
+                              Cotizar por volumen
+                            </p>
+                            <p className="text-xs opacity-80">
+                              Respuesta directa en WhatsApp
+                            </p>
+                          </div>
+                        </div>
+                        <ArrowUpRight className="h-4 w-4" />
+                      </a>
+                    </motion.div>
+                  )}
+
+                  {panelTab === "express" && (
+                    <motion.div
+                      key="panel-express"
+                      initial={{ opacity: 0, y: 8 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -8 }}
+                      transition={{ duration: 0.22 }}
+                      className="space-y-3"
+                    >
+                      <h3 className="text-xl font-semibold leading-snug">
+                        Compra express en 1 clic
+                      </h3>
+                      <p className="text-xs text-white/65">
+                        Añade referencias disponibles directo a tu carrito.
+                      </p>
+
+                      {expressProducts.length === 0 ? (
+                        <p className="rounded-2xl bg-white/5 p-4 text-xs text-white/60">
+                          Cargando referencias rápidas...
+                        </p>
+                      ) : (
+                        expressProducts.map((prod) => (
+                          <div
+                            key={prod.id}
+                            onClick={() => setSelectedProduct(prod)}
+                            className="flex cursor-pointer items-center justify-between gap-3 rounded-2xl bg-white/10 p-3 transition-colors hover:bg-white/15"
+                          >
+                            <div className="flex min-w-0 items-center gap-3">
+                              <img
+                                src={getImageUrl(prod.imagen)}
+                                alt={prod.nombre}
+                                className="h-12 w-12 shrink-0 rounded-xl object-cover"
+                              />
+                              <div className="min-w-0">
+                                <p className="truncate text-sm font-semibold text-white">
+                                  {prod.nombre}
+                                </p>
+                                <p className="text-xs font-semibold tabular-nums text-[#DD7126]">
+                                  $
+                                  {Number(
+                                    prod.precio_oferta ?? prod.precio
+                                  ).toLocaleString("es-CO")}
+                                </p>
+                              </div>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={(e) => handleQuickAdd(e, prod)}
+                              aria-label={`Añadir ${prod.nombre}`}
+                              className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors ${
+                                addedId === prod.id
+                                  ? "bg-[#0F93B9] text-white"
+                                  : "bg-white text-[#232A56] hover:bg-[#DD7126] hover:text-white"
+                              }`}
+                            >
+                              {addedId === prod.id ? (
+                                <Check className="h-4 w-4" />
+                              ) : (
+                                <Plus className="h-4 w-4" />
+                              )}
+                            </button>
+                          </div>
+                        ))
+                      )}
+                    </motion.div>
+                  )}
+
+                  {panelTab === "guia" && audienceMode === "hogar" && (
+                    <motion.div
+                      key="hogar-guia"
+                      initial={{ opacity: 0, y: 8 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -8 }}
+                      transition={{ duration: 0.22 }}
+                      className="space-y-4"
+                    >
+                      <div className="flex items-center gap-2 text-xs text-[#0F93B9]">
+                        <Calculator className="h-4 w-4" />
+                        <span>Calculadora de proteína</span>
+                      </div>
+                      <h3 className="text-xl font-semibold">
+                        ¿Para cuántos cocinas hoy?
+                      </h3>
+                      <div className="flex gap-2">
+                        {[2, 4, 6, 8].map((num) => (
+                          <button
+                            key={num}
+                            type="button"
+                            onClick={() => setDiners(num)}
+                            className={`flex-1 rounded-xl py-2 text-xs font-semibold transition-colors ${
+                              diners === num
+                                ? "bg-[#DD7126] text-white"
+                                : "bg-white/10 text-white/75 hover:bg-white/20"
+                            }`}
+                          >
+                            {num}
+                          </button>
+                        ))}
+                      </div>
+                      <div className="rounded-2xl bg-white/10 p-4">
+                        <p className="text-xs text-white/65">Estimado sugerido</p>
+                        <p className="mt-1 text-2xl font-semibold tabular-nums text-white">
+                          {(recommendedGrams / 1000).toFixed(1)} kg
+                        </p>
+                        <p className="mt-1 text-xs text-white/60">
+                          Base de 200 g de corte limpio por persona.
+                        </p>
+                      </div>
+                      <Link
+                        to="/productos"
+                        className="flex w-full items-center justify-center gap-2 rounded-full bg-white py-2.5 text-xs font-semibold text-[#232A56] transition-colors hover:bg-[#0F93B9] hover:text-white"
+                      >
+                        Ir al catálogo <ArrowRight className="h-3.5 w-3.5" />
+                      </Link>
+                    </motion.div>
+                  )}
+
+                  {panelTab === "guia" && audienceMode === "negocio" && (
+                    <motion.div
+                      key="negocio-guia"
+                      initial={{ opacity: 0, y: 8 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -8 }}
+                      transition={{ duration: 0.22 }}
+                      className="space-y-3"
+                    >
+                      <h3 className="text-xl font-semibold">
+                        Rutas y control térmico
+                      </h3>
+                      <div className="rounded-2xl bg-white/10 p-3.5 text-xs">
+                        <p className="font-semibold text-[#0F93B9]">
+                          Cali y Valle del Cauca
+                        </p>
+                        <p className="mt-0.5 text-white/70">
+                          Despacho programado en flota refrigerada.
+                        </p>
+                      </div>
+                      <div className="rounded-2xl bg-white/10 p-3.5 text-xs">
+                        <p className="font-semibold text-white">
+                          Nacional e internacional
+                        </p>
+                        <p className="mt-0.5 text-white/70">
+                          Soporte para carga y suministro institucional.
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedCategory(transportCategory)}
+                        className="flex w-full items-center justify-center gap-2 rounded-full bg-[#0F93B9] py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#DD7126]"
+                      >
+                        Ver detalle de fletes
+                      </button>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+
+              <div className="mt-8 border-t border-white/10 pt-5 text-xs text-white/55">
+                <span className="inline-flex items-center gap-2">
+                  <ShieldCheck className="h-4 w-4 text-[#0F93B9]" />
+                  Respaldado por Grupo GRB SAS
+                </span>
+              </div>
+            </aside>
+          </div>
+        </section>
+      )}
+
+      {/* =================================================================
+          MODAL 1: VISTA RÁPIDA DE CATEGORÍA Y TRANSPORTE
+      ================================================================= */}
+      <AnimatePresence>
+        {selectedCategory && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#232A56]/60 p-4 backdrop-blur-sm">
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="absolute inset-0"
+              onClick={() => setSelectedCategory(null)}
+            />
+            <motion.div
+              initial={{ opacity: 0, scale: 0.96, y: 12 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.96, y: 12 }}
+              className="relative z-10 flex max-h-[85vh] w-full max-w-3xl flex-col overflow-hidden rounded-3xl bg-[#FAF9F6] shadow-2xl"
+            >
+              <button
+                onClick={() => setSelectedCategory(null)}
+                className="absolute right-5 top-5 z-20 flex h-9 w-9 items-center justify-center rounded-full bg-white text-[#232A56] shadow-sm transition-colors hover:bg-[#DD7126] hover:text-white"
+              >
+                <X size={16} />
+              </button>
+
+              <div className="flex items-center gap-4 border-b border-[#232A56]/10 bg-white px-7 py-5">
+                {selectedCategory.imagen && (
+                  <img
+                    src={getImageUrl(selectedCategory.imagen)}
+                    alt={selectedCategory.nombre}
+                    className="h-14 w-14 rounded-2xl object-cover"
+                  />
+                )}
+                <div>
+                  <span className="text-[11px] font-semibold uppercase tracking-widest text-[#0F93B9]">
+                    {isTransportCategory(selectedCategory)
+                      ? "Logística en cadena de frío"
+                      : "Colección"}
+                  </span>
+                  <h2 className="text-xl font-semibold text-[#232A56]">
+                    {selectedCategory.nombre}
+                  </h2>
+                </div>
+              </div>
+
+              <div className="flex-1 overflow-y-auto p-7">
+                {isTransportCategory(selectedCategory) ? (
+                  <div className="space-y-6">
+                    <p className="text-sm leading-relaxed text-[#232A56]/75">
+                      Control estricto de temperatura de principio a fin para
+                      alimentos congelados y refrigerados.
+                    </p>
+
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                      <div className="rounded-2xl bg-white p-5 ring-1 ring-[#232A56]/10">
+                        <MapPin className="mb-3 h-5 w-5 text-[#DD7126]" />
+                        <h4 className="text-sm font-semibold text-[#232A56]">
+                          Regional
+                        </h4>
+                        <p className="mt-1 text-xs text-[#232A56]/60">
+                          Cali y Valle del Cauca
+                        </p>
+                      </div>
+                      <div className="rounded-2xl bg-white p-5 ring-1 ring-[#232A56]/10">
+                        <Truck className="mb-3 h-5 w-5 text-[#0F93B9]" />
+                        <h4 className="text-sm font-semibold text-[#232A56]">
+                          Nacional
+                        </h4>
+                        <p className="mt-1 text-xs text-[#232A56]/60">
+                          Principales ciudades
+                        </p>
+                      </div>
+                      <div className="rounded-2xl bg-white p-5 ring-1 ring-[#232A56]/10">
+                        <Globe className="mb-3 h-5 w-5 text-[#232A56]" />
+                        <h4 className="text-sm font-semibold text-[#232A56]">
+                          Internacional
+                        </h4>
+                        <p className="mt-1 text-xs text-[#232A56]/60">
+                          Carga y exportación
+                        </p>
                       </div>
                     </div>
 
                     <a
-                      href={`https://wa.me/${whatsappNumber}?text=${encodeURIComponent("¡Hola Expomarket! Me interesa cotizar un servicio de transporte y fletes para alimentos congelados.")}`}
+                      href={`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(
+                        "¡Hola Expomarket! Me interesa cotizar un servicio de transporte y fletes para alimentos congelados."
+                      )}`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="w-full bg-emerald-600 text-white py-4 rounded-2xl font-black text-sm hover:bg-emerald-700 transition-all flex items-center justify-center gap-2 shadow-lg shadow-emerald-600/20"
+                      className="flex w-full items-center justify-center gap-2 rounded-full bg-[#232A56] py-3.5 text-sm font-medium text-white transition-colors hover:bg-[#0F93B9]"
                     >
-                      <MessageSquare size={20} /> Cotizar Fletes por WhatsApp
+                      <MessageCircle size={18} /> Cotizar fletes por WhatsApp
                     </a>
                   </div>
+                ) : loadingCategoryProducts ? (
+                  <div className="flex justify-center py-16">
+                    <div className="h-7 w-7 animate-spin rounded-full border-2 border-[#232A56]/20 border-t-[#0F93B9]" />
+                  </div>
+                ) : categoryProducts.length === 0 ? (
+                  <p className="py-12 text-center text-sm text-[#232A56]/50">
+                    No hay productos disponibles en esta categoría.
+                  </p>
                 ) : (
-                  <div>
-                    {loadingCategoryProducts ? (
-                      <div className="flex flex-col items-center justify-center py-12 gap-3 text-gray-400">
-                        <div className="w-8 h-8 border-4 border-[#242A57] border-t-[#DE6E28] rounded-full animate-spin" />
+                  <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+                    {categoryProducts.map((producto, idx) => (
+                      <div
+                        key={producto.id || idx}
+                        className="group rounded-2xl bg-white p-3 ring-1 ring-[#232A56]/10"
+                      >
+                        <div className="relative aspect-square overflow-hidden rounded-xl bg-[#232A56]/5">
+                          <img
+                            src={getImageUrl(producto.imagen)}
+                            alt={producto.nombre}
+                            className="h-full w-full object-cover"
+                          />
+                          <button
+                            onClick={(e) => handleQuickAdd(e, producto)}
+                            className={`absolute bottom-2 right-2 flex h-9 w-9 items-center justify-center rounded-full shadow-md transition-colors ${
+                              addedId === producto.id
+                                ? "bg-[#0F93B9] text-white"
+                                : "bg-white text-[#232A56] hover:bg-[#DD7126] hover:text-white"
+                            }`}
+                          >
+                            {addedId === producto.id ? (
+                              <Check size={16} />
+                            ) : (
+                              <Plus size={16} />
+                            )}
+                          </button>
+                        </div>
+                        <h4 className="mt-3 truncate text-sm font-medium text-[#232A56]">
+                          {producto.nombre}
+                        </h4>
+                        <p className="text-sm font-semibold tabular-nums text-[#DD7126]">
+                          ${Number(producto.precio).toLocaleString("es-CO")}
+                        </p>
                       </div>
-                    ) : categoryProducts.length === 0 ? (
-                      <div className="text-center py-12 text-gray-400 font-medium">No hay productos en esta categoría.</div>
-                    ) : (
-                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                        {categoryProducts.map((producto, idx) => (
-                          <div key={producto.id || idx} className="bg-white p-4 border border-gray-100 rounded-3xl flex flex-col justify-between shadow-xs">
-                            <div>
-                              <img src={getImageUrl(producto.imagen)} alt={producto.nombre} className="h-44 w-full object-cover rounded-2xl mb-3" />
-                              <h4 className="font-bold text-[#242A57]">{producto.nombre}</h4>
-                              <p className="text-[#DE6E28] font-black text-lg mt-1">${Number(producto.precio).toLocaleString("es-CO")}</p>
-                            </div>
-                            <div className="mt-4 space-y-2">
-                              <button onClick={() => addToCart(producto)} className="w-full bg-[#242A57] text-white py-2.5 rounded-xl text-xs font-bold hover:bg-[#DE6E28] transition-colors">
-                                Añadir al carrito
-                              </button>
-                              <a
-                                href={`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(`¡Hola Expomarket! Me interesa información sobre Ventas Mayoristas para el producto: ${producto.nombre}`)}`}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="w-full block bg-emerald-600 text-white py-2.5 rounded-xl text-xs font-bold text-center hover:bg-emerald-700 transition-colors"
-                              >
-                                💬 Ventas Mayoristas
-                              </a>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    )}
+                    ))}
                   </div>
                 )}
               </div>
@@ -570,42 +1117,91 @@ export default function Home() {
         )}
       </AnimatePresence>
 
-      {/* MODAL DE PRODUCTO */}
+      {/* =================================================================
+          MODAL 2: VISTA RÁPIDA DE PRODUCTO
+      ================================================================= */}
       <AnimatePresence>
         {selectedProduct && (
-          <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-md">
-            <motion.div className="absolute inset-0" onClick={() => setSelectedProduct(null)} />
-            <motion.div className="relative bg-white rounded-3xl shadow-2xl w-full max-w-3xl overflow-hidden z-10 flex flex-col lg:flex-row max-h-[90vh]">
-              <button onClick={() => setSelectedProduct(null)} className="absolute top-4 right-4 z-20 bg-gray-100 p-2.5 rounded-full hover:bg-[#DE6E28] hover:text-white transition-colors">
-                <X size={18} />
+          <div className="fixed inset-0 z-[60] flex items-center justify-center bg-[#232A56]/60 p-4 backdrop-blur-sm">
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="absolute inset-0"
+              onClick={() => setSelectedProduct(null)}
+            />
+            <motion.div
+              initial={{ opacity: 0, scale: 0.96, y: 12 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.96, y: 12 }}
+              className="relative z-10 flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-3xl bg-white shadow-2xl md:flex-row"
+            >
+              <button
+                onClick={() => setSelectedProduct(null)}
+                className="absolute right-4 top-4 z-20 flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-[#232A56] shadow-sm backdrop-blur-md transition-colors hover:bg-[#DD7126] hover:text-white"
+              >
+                <X size={16} />
               </button>
-              <div className="w-full lg:w-1/2 h-64 lg:h-auto bg-gray-100">
-                <img src={getImageUrl(selectedProduct.imagen)} alt={selectedProduct.nombre} className="w-full h-full object-cover" />
+
+              <div className="h-72 w-full bg-[#232A56]/5 md:h-auto md:w-1/2">
+                <img
+                  src={getImageUrl(selectedProduct.imagen)}
+                  alt={selectedProduct.nombre}
+                  className="h-full w-full object-cover"
+                />
               </div>
-              <div className="w-full lg:w-1/2 p-8 flex flex-col justify-between">
+
+              <div className="flex w-full flex-col justify-between p-8 md:w-1/2">
                 <div>
-                  <span className="text-[10px] font-black text-[#DE6E28] uppercase tracking-widest block mb-1">Detalle del Producto</span>
-                  <h3 className="text-2xl font-black text-[#242A57]">{selectedProduct.nombre}</h3>
-                  <p className="text-gray-500 text-sm mt-3 leading-relaxed">{selectedProduct.descripcion || "Sin descripción disponible."}</p>
-                  <p className="text-3xl font-black text-[#DE6E28] mt-4">${Number(selectedProduct.precio).toLocaleString("es-CO")}</p>
+                  <span className="text-[11px] font-semibold uppercase tracking-widest text-[#0F93B9]">
+                    Expomarket · Calidad Premium
+                  </span>
+                  <h3 className="mt-1.5 text-2xl font-semibold tracking-tight text-[#232A56]">
+                    {selectedProduct.nombre}
+                  </h3>
+                  <p className="mt-4 text-sm leading-relaxed text-[#232A56]/65">
+                    {selectedProduct.descripcion ||
+                      "Selección marina fresca y empacada al vacío para conservar su textura y sabor."}
+                  </p>
+
+                  <div className="mt-6 flex items-baseline gap-2.5">
+                    <span className="text-3xl font-semibold tabular-nums text-[#DD7126]">
+                      $
+                      {Number(
+                        selectedProduct.precio_oferta || selectedProduct.precio
+                      ).toLocaleString("es-CO")}
+                    </span>
+                    {selectedProduct.precio_oferta && (
+                      <span className="text-sm tabular-nums text-[#232A56]/40 line-through">
+                        $
+                        {Number(selectedProduct.precio).toLocaleString("es-CO")}
+                      </span>
+                    )}
+                    <span className="text-xs text-[#232A56]/50">
+                      / {selectedProduct.unidad || "lb o kg"}
+                    </span>
+                  </div>
                 </div>
-                <div className="mt-6 space-y-3">
+
+                <div className="mt-8 space-y-3">
                   <button
                     onClick={() => {
                       addToCart(selectedProduct);
                       setSelectedProduct(null);
                     }}
-                    className="w-full bg-[#242A57] text-white py-3.5 rounded-2xl font-bold hover:bg-[#DE6E28] transition-colors"
+                    className="w-full rounded-full bg-[#232A56] py-3.5 text-sm font-medium text-white transition-all hover:bg-[#DD7126]"
                   >
-                    Añadir al Carrito
+                    Añadir al carrito
                   </button>
                   <a
-                    href={`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(`¡Hola Expomarket! Me interesa información sobre Ventas Mayoristas para el producto: ${selectedProduct.nombre}`)}`}
+                    href={`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(
+                      `¡Hola Expomarket! Me interesa información sobre Ventas Mayoristas para el producto: ${selectedProduct.nombre}`
+                    )}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="w-full block text-center bg-emerald-600 text-white py-3.5 rounded-2xl font-bold hover:bg-emerald-700 transition-colors"
+                    className="flex w-full items-center justify-center gap-2 rounded-full border border-[#0F93B9]/30 py-3 text-xs font-medium text-[#0F93B9] transition-colors hover:bg-[#0F93B9] hover:text-white"
                   >
-                    💬 Consultar Mayorista por WhatsApp
+                    <MessageCircle size={16} /> Consultar precio mayorista
                   </a>
                 </div>
               </div>

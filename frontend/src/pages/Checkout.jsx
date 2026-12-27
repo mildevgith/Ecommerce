@@ -1,32 +1,58 @@
-import { motion } from "framer-motion";
+// src/pages/Checkout.jsx
+import { AnimatePresence, motion } from "framer-motion";
 import {
+  CheckCircle2,
   ChevronLeft,
   CreditCard,
+  Lock,
   ShieldCheck,
   ShoppingBag,
+  Snowflake,
   Truck,
   Wallet,
+  XCircle,
 } from "lucide-react";
-import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useMemo, useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useCart } from "../context/CartContext";
+
+const FREE_SHIPPING_THRESHOLD = 150000;
+const STANDARD_SHIPPING_COST = 8000;
+
+function getUnitPrice(item) {
+  const regular = Number(item?.precio || 0);
+  const oferta = Number(item?.precio_oferta || 0);
+  if (oferta > 0 && regular > 0 && oferta < regular) {
+    return oferta;
+  }
+  return regular;
+}
 
 export default function Checkout() {
   const { cart, clearCart } = useCart();
   const navigate = useNavigate();
+  const location = useLocation();
+
+  const resumenDesdeCarrito = location.state?.resumenPedido;
+
   const [loading, setLoading] = useState(false);
+  const [errorBanner, setErrorBanner] = useState("");
   const [form, setForm] = useState({
     nombre: "",
     email: "",
     telefono: "",
     direccion: "",
-    ciudad: "",
-    departamento: "",
+    ciudad: "Cali",
+    departamento: "Valle del Cauca",
+    notasEntrega: "",
     metodoPago: "tarjeta",
   });
 
-  const esLocal = typeof window !== "undefined" && window.location.hostname === "localhost";
-  const BASE_URL = esLocal ? "http://localhost:8000" : "https://ecommerce-dsr6.onrender.com";
+  const esLocal =
+    typeof window !== "undefined" && window.location.hostname === "localhost";
+  const BASE_URL = esLocal
+    ? "http://localhost:8000"
+    : "https://ecommerce-dsr6.onrender.com";
 
   const [datosTarjeta, setDatosTarjeta] = useState({
     numero: "",
@@ -36,44 +62,92 @@ export default function Checkout() {
 
   const [bancoPse, setBancoPse] = useState("");
 
-  const handleChange = (e) =>
-    setForm({ ...form, [e.target.name]: e.target.value });
+  const handleChange = (e) => {
+    if (errorBanner) setErrorBanner("");
+    setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
+  };
 
-  const handleTarjetaChange = (e) =>
-    setDatosTarjeta({ ...datosTarjeta, [e.target.name]: e.target.value });
+  const handleTarjetaChange = (e) => {
+    if (errorBanner) setErrorBanner("");
+    const { name, value } = e.target;
+    if (name === "numero") {
+      const digits = value.replace(/\D/g, "").slice(0, 16);
+      setDatosTarjeta((prev) => ({ ...prev, numero: digits }));
+      return;
+    }
+    if (name === "cvv") {
+      const digits = value.replace(/\D/g, "").slice(0, 4);
+      setDatosTarjeta((prev) => ({ ...prev, cvv: digits }));
+      return;
+    }
+    setDatosTarjeta((prev) => ({ ...prev, [name]: value }));
+  };
 
-  const subtotal = cart.reduce(
-    (acc, item) => acc + (item.precio_oferta || item.precio) * item.cantidad,
-    0,
+  const itemsSource = useMemo(
+    () => (cart.length > 0 ? cart : resumenDesdeCarrito?.items || []),
+    [cart, resumenDesdeCarrito]
   );
-  const envio = subtotal > 150000 ? 0 : 12000;
-  const total = subtotal + envio;
+
+  const subtotal = useMemo(() => {
+    if (resumenDesdeCarrito && cart.length === 0) {
+      return Number(resumenDesdeCarrito.subtotal || 0);
+    }
+    return itemsSource.reduce(
+      (acc, item) => acc + getUnitPrice(item) * Number(item.cantidad || 1),
+      0
+    );
+  }, [itemsSource, resumenDesdeCarrito, cart.length]);
+
+  const envio =
+    resumenDesdeCarrito && cart.length === 0
+      ? Number(resumenDesdeCarrito.costoEnvio || 0)
+      : subtotal >= FREE_SHIPPING_THRESHOLD || subtotal === 0
+        ? 0
+        : STANDARD_SHIPPING_COST;
+
+  const descuento = Number(resumenDesdeCarrito?.descuento || 0);
+  const cuponAplicado = resumenDesdeCarrito?.cupon || null;
+  const total = Math.max(0, subtotal + envio - descuento);
+
+  const formattedCardNumber = datosTarjeta.numero
+    .replace(/(\d{4})(?=\d)/g, "$1 ")
+    .trim();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (cart.length === 0) return alert("Tu carrito está vacío");
+    setErrorBanner("");
 
-
-    // Validación manual rápida antes de enviar al backend según el pago elegido
-
-
+    if (itemsSource.length === 0) {
+      setErrorBanner("Tu carrito está vacío. Agrega productos antes de pagar.");
+      return;
+    }
 
     if (form.metodoPago === "pse" && !bancoPse) {
-      return alert("Por favor, selecciona tu banco para continuar con la transacción PSE.");
+      setErrorBanner(
+        "Selecciona tu banco para continuar con la transacción PSE."
+      );
+      return;
+    }
+
+    if (form.metodoPago === "tarjeta" && datosTarjeta.numero.length < 13) {
+      setErrorBanner("Ingresa un número de tarjeta válido.");
+      return;
     }
 
     setLoading(true);
 
-    // Estructura correcta de los datos del pedido a enviar
     const pedidoData = {
       datos_envio: form,
-      items: cart.map((item) => ({
+      items: itemsSource.map((item) => ({
         producto_id: item.id,
         producto_nombre: item.nombre,
-        cantidad: item.cantidad,
-        precio_unitario: item.precio_oferta || item.precio,
+        cantidad: Number(item.cantidad || 1),
+        precio_unitario: getUnitPrice(item),
       })),
-      total: total,
+      cupon: cuponAplicado,
+      descuento,
+      costo_envio: envio,
+      total,
     };
 
     try {
@@ -88,145 +162,211 @@ export default function Checkout() {
         clearCart();
         navigate("/confirmacion", { state: { pedido: pedidoCreado } });
       } else {
-        const err = await response.json();
-        alert("Error: " + (err.error || "No se pudo procesar el pedido"));
+        const err = await response.json().catch(() => ({}));
+        setErrorBanner(err.error || "No se pudo procesar el pedido.");
       }
     } catch (error) {
       console.error("Error de red:", error);
-      alert("Error de conexión con el servidor");
+      setErrorBanner("Error de conexión con el servidor. Intenta de nuevo.");
     } finally {
-      setLoading(false); // Garantiza que el botón vuelva a la normalidad pase lo que pase
+      setLoading(false);
     }
   };
 
   return (
-    <div className="pt-24 pb-16 bg-slate-50 min-h-screen text-slate-900">
-      <div className="max-w-6xl mx-auto px-4">
-        <Link
-          to="/carrito"
-          className="inline-flex items-center gap-2 text-sm font-medium text-slate-500 hover:text-orange-500 transition-colors mb-6"
-        >
-          <ChevronLeft size={16} /> Volver al carrito
-        </Link>
+    <main className="min-h-screen bg-[#FAF9F6] pb-20 pt-24 text-[#232A56] selection:bg-[#0F93B9]/20 selection:text-[#232A56] md:pt-28">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6">
+        <div className="mb-8 flex flex-col justify-between gap-4 border-b border-[#232A56]/10 pb-5 sm:flex-row sm:items-center">
+          <div>
+            <Link
+              to="/carrito"
+              className="mb-2 inline-flex items-center gap-1.5 text-xs font-semibold text-[#232A56]/65 transition-colors hover:text-[#DD7126]"
+            >
+              <ChevronLeft size={15} /> Volver al carrito
+            </Link>
+            <h1 className="flex items-center gap-2.5 text-3xl font-semibold tracking-tight text-[#232A56]">
+              <Snowflake className="h-6 w-6 text-[#0F93B9]" />
+              Finalizar pedido
+            </h1>
+          </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          <div className="inline-flex w-fit items-center gap-2 rounded-full bg-white px-4 py-2 text-xs font-semibold text-[#232A56] ring-1 ring-[#232A56]/15">
+            <Lock size={14} className="text-[#DD7126]" />
+            Pago cifrado · Cadena de frío
+          </div>
+        </div>
+
+        <AnimatePresence>
+          {errorBanner && (
+            <motion.div
+              initial={{ opacity: 0, y: -6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              className="mb-6 flex items-center justify-between gap-3 rounded-2xl border border-rose-200 bg-rose-50 px-5 py-3.5 text-xs font-semibold text-rose-700"
+            >
+              <div className="flex items-center gap-2">
+                <XCircle size={16} className="shrink-0 text-rose-600" />
+                <span>{errorBanner}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setErrorBanner("")}
+                className="underline"
+              >
+                Cerrar
+              </button>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
           {/* COLUMNA IZQUIERDA: FORMULARIOS */}
           <motion.div
-            initial={{ opacity: 0, y: 15 }}
+            initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            className="lg:col-span-7 space-y-6"
+            className="space-y-6 lg:col-span-7"
           >
             <form onSubmit={handleSubmit} className="space-y-6">
               {/* Sección 1: Datos de Envío */}
-              <div className="bg-white p-6 md:p-8 rounded-2xl border border-slate-100 shadow-sm">
-                <div className="flex items-center gap-3 mb-6">
-                  <div className="bg-orange-500/10 p-2 rounded-lg text-orange-600">
-                    <Truck size={20} />
+              <section className="rounded-3xl bg-white p-6 shadow-sm ring-1 ring-[#232A56]/10 md:p-8">
+                <div className="mb-6 flex items-center gap-3">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#0F93B9]/10 text-[#0F93B9]">
+                    <Truck size={19} />
                   </div>
-                  <h3 className="text-xl font-bold text-[#1a1f3c]">
-                    Información de Envío
-                  </h3>
+                  <div>
+                    <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#0F93B9]">
+                      Paso 1
+                    </span>
+                    <h2 className="text-xl font-semibold text-[#232A56]">
+                      Información de envío
+                    </h2>
+                  </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div className="sm:col-span-2">
-                    <label className="block text-xs font-bold text-slate-500 uppercase mb-2">
-                      Nombre Completo
+                    <label className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-[#232A56]/60">
+                      Nombre completo
                     </label>
                     <input
                       name="nombre"
                       type="text"
+                      value={form.nombre}
                       onChange={handleChange}
                       required
-                      className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition-all text-sm"
+                      className="w-full rounded-xl border border-[#232A56]/15 bg-[#FAF9F6] px-4 py-3 text-sm text-[#232A56] outline-none transition-all focus:border-[#0F93B9] focus:bg-white"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-slate-500 uppercase mb-2">
-                      Correo Electrónico
+                    <label className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-[#232A56]/60">
+                      Correo electrónico
                     </label>
                     <input
                       name="email"
                       type="email"
+                      value={form.email}
                       onChange={handleChange}
                       required
-                      className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition-all text-sm"
+                      className="w-full rounded-xl border border-[#232A56]/15 bg-[#FAF9F6] px-4 py-3 text-sm text-[#232A56] outline-none transition-all focus:border-[#0F93B9] focus:bg-white"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-slate-500 uppercase mb-2">
+                    <label className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-[#232A56]/60">
                       Teléfono / WhatsApp
                     </label>
                     <input
                       name="telefono"
                       type="tel"
+                      value={form.telefono}
                       onChange={handleChange}
                       required
-                      className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition-all text-sm"
+                      className="w-full rounded-xl border border-[#232A56]/15 bg-[#FAF9F6] px-4 py-3 text-sm text-[#232A56] outline-none transition-all focus:border-[#0F93B9] focus:bg-white"
                     />
                   </div>
 
                   <div className="sm:col-span-2">
-                    <label className="block text-xs font-bold text-slate-500 uppercase mb-2">
-                      Dirección de Entrega
+                    <label className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-[#232A56]/60">
+                      Dirección de entrega
                     </label>
                     <input
                       name="direccion"
                       type="text"
-                      placeholder="Calle, apartamento, bloque..."
+                      value={form.direccion}
+                      placeholder="Calle, apartamento, conjunto, portería..."
                       onChange={handleChange}
                       required
-                      className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition-all text-sm"
+                      className="w-full rounded-xl border border-[#232A56]/15 bg-[#FAF9F6] px-4 py-3 text-sm text-[#232A56] outline-none transition-all focus:border-[#0F93B9] focus:bg-white"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-slate-500 uppercase mb-2">
+                    <label className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-[#232A56]/60">
                       Ciudad
                     </label>
                     <input
                       name="ciudad"
                       type="text"
+                      value={form.ciudad}
                       onChange={handleChange}
                       required
-                      className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition-all text-sm"
+                      className="w-full rounded-xl border border-[#232A56]/15 bg-[#FAF9F6] px-4 py-3 text-sm text-[#232A56] outline-none transition-all focus:border-[#0F93B9] focus:bg-white"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-slate-500 uppercase mb-2">
+                    <label className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-[#232A56]/60">
                       Departamento
                     </label>
                     <input
                       name="departamento"
                       type="text"
+                      value={form.departamento}
                       onChange={handleChange}
                       required
-                      className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition-all text-sm"
+                      className="w-full rounded-xl border border-[#232A56]/15 bg-[#FAF9F6] px-4 py-3 text-sm text-[#232A56] outline-none transition-all focus:border-[#0F93B9] focus:bg-white"
+                    />
+                  </div>
+
+                  <div className="sm:col-span-2">
+                    <label className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-[#232A56]/60">
+                      Notas de entrega (opcional)
+                    </label>
+                    <input
+                      name="notasEntrega"
+                      type="text"
+                      value={form.notasEntrega}
+                      placeholder="Ej: Dejar en portería refrigerada, llamar al llegar"
+                      onChange={handleChange}
+                      className="w-full rounded-xl border border-[#232A56]/15 bg-[#FAF9F6] px-4 py-3 text-sm text-[#232A56] outline-none transition-all focus:border-[#0F93B9] focus:bg-white"
                     />
                   </div>
                 </div>
-              </div>
+              </section>
 
               {/* Sección 2: Métodos de Pago */}
-              <div className="bg-white p-6 md:p-8 rounded-2xl border border-slate-100 shadow-sm space-y-6">
+              <section className="space-y-6 rounded-3xl bg-white p-6 shadow-sm ring-1 ring-[#232A56]/10 md:p-8">
                 <div className="flex items-center gap-3">
-                  <div className="bg-[#1a1f3c]/10 p-2 rounded-lg text-[#1a1f3c]">
-                    <CreditCard size={20} />
+                  <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#DD7126]/10 text-[#DD7126]">
+                    <CreditCard size={19} />
                   </div>
-                  <h3 className="text-xl font-bold text-[#1a1f3c]">
-                    Método de Pago
-                  </h3>
+                  <div>
+                    <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#DD7126]">
+                      Paso 2
+                    </span>
+                    <h2 className="text-xl font-semibold text-[#232A56]">
+                      Método de pago
+                    </h2>
+                  </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                   <label
-                    className={`border rounded-xl p-4 flex flex-col items-center justify-center gap-2 cursor-pointer transition-all ${
+                    className={`flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border p-4 transition-all ${
                       form.metodoPago === "tarjeta"
-                        ? "border-orange-500 bg-orange-500/5 text-orange-600 font-bold shadow-sm"
-                        : "border-slate-200 hover:bg-slate-50 text-slate-600"
+                        ? "border-[#DD7126] bg-[#DD7126]/8 font-semibold text-[#DD7126]"
+                        : "border-[#232A56]/15 text-[#232A56]/70 hover:bg-[#FAF9F6]"
                     }`}
                   >
                     <input
@@ -237,15 +377,15 @@ export default function Checkout() {
                       onChange={handleChange}
                       className="sr-only"
                     />
-                    <CreditCard size={24} />
-                    <span className="text-xs">Tarjeta de Crédito</span>
+                    <CreditCard size={22} />
+                    <span className="text-xs">Tarjeta</span>
                   </label>
 
                   <label
-                    className={`border rounded-xl p-4 flex flex-col items-center justify-center gap-2 cursor-pointer transition-all ${
+                    className={`flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border p-4 transition-all ${
                       form.metodoPago === "pse"
-                        ? "border-orange-500 bg-orange-500/5 text-orange-600 font-bold shadow-sm"
-                        : "border-slate-200 hover:bg-slate-50 text-slate-600"
+                        ? "border-[#0F93B9] bg-[#0F93B9]/10 font-semibold text-[#0F93B9]"
+                        : "border-[#232A56]/15 text-[#232A56]/70 hover:bg-[#FAF9F6]"
                     }`}
                   >
                     <input
@@ -256,15 +396,15 @@ export default function Checkout() {
                       onChange={handleChange}
                       className="sr-only"
                     />
-                    <Wallet size={24} />
+                    <Wallet size={22} />
                     <span className="text-xs">PSE / Transferencia</span>
                   </label>
 
                   <label
-                    className={`border rounded-xl p-4 flex flex-col items-center justify-center gap-2 cursor-pointer transition-all ${
+                    className={`flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border p-4 transition-all ${
                       form.metodoPago === "efectivo"
-                        ? "border-orange-500 bg-orange-500/5 text-orange-600 font-bold shadow-sm"
-                        : "border-slate-200 hover:bg-slate-50 text-slate-600"
+                        ? "border-[#232A56] bg-[#232A56]/8 font-semibold text-[#232A56]"
+                        : "border-[#232A56]/15 text-[#232A56]/70 hover:bg-[#FAF9F6]"
                     }`}
                   >
                     <input
@@ -275,57 +415,64 @@ export default function Checkout() {
                       onChange={handleChange}
                       className="sr-only"
                     />
-                    <Truck size={24} />
-                    <span className="text-xs">Pago Contra Entrega</span>
+                    <Truck size={22} />
+                    <span className="text-xs">Contra entrega</span>
                   </label>
                 </div>
 
-                <div className="p-4 bg-slate-50 rounded-xl border border-slate-200/60">
+                <div className="rounded-2xl bg-[#FAF9F6] p-4 ring-1 ring-[#232A56]/10">
                   {form.metodoPago === "tarjeta" && (
                     <motion.div
                       initial={{ opacity: 0, y: 5 }}
                       animate={{ opacity: 1, y: 0 }}
                       className="space-y-3"
                     >
-                      <h4 className="text-sm font-bold text-slate-700 mb-1">Datos de tu Tarjeta de Crédito</h4>
+                      <h3 className="text-sm font-semibold text-[#232A56]">
+                        Datos de tu tarjeta
+                      </h3>
                       <div>
-                        <label className="block text-[10px] font-bold text-slate-400 uppercase mb-1">Número de Tarjeta</label>
+                        <label className="mb-1 block text-[10px] font-semibold uppercase tracking-wider text-[#232A56]/55">
+                          Número de tarjeta
+                        </label>
                         <input
                           type="text"
                           name="numero"
-                          value={datosTarjeta.numero}
+                          value={formattedCardNumber}
                           onChange={handleTarjetaChange}
                           placeholder="4557 •••• •••• ••••"
-                          maxLength="16"
                           required={form.metodoPago === "tarjeta"}
-                          className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg outline-none text-sm"
+                          className="w-full rounded-xl border border-[#232A56]/15 bg-white px-3.5 py-2.5 text-sm tabular-nums outline-none focus:border-[#0F93B9]"
                         />
                       </div>
                       <div className="grid grid-cols-2 gap-3">
                         <div>
-                          <label className="block text-[10px] font-bold text-slate-400 uppercase mb-1">Vencimiento</label>
+                          <label className="mb-1 block text-[10px] font-semibold uppercase tracking-wider text-[#232A56]/55">
+                            Vencimiento
+                          </label>
                           <input
                             type="text"
                             name="vencimiento"
                             value={datosTarjeta.vencimiento}
                             onChange={handleTarjetaChange}
                             placeholder="MM/AA"
-                            maxLength="5"
+                            maxLength={5}
                             required={form.metodoPago === "tarjeta"}
-                            className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg outline-none text-sm text-center"
+                            className="w-full rounded-xl border border-[#232A56]/15 bg-white px-3 py-2.5 text-center text-sm tabular-nums outline-none focus:border-[#0F93B9]"
                           />
                         </div>
                         <div>
-                          <label className="block text-[10px] font-bold text-slate-400 uppercase mb-1">CVC / CVV</label>
+                          <label className="mb-1 block text-[10px] font-semibold uppercase tracking-wider text-[#232A56]/55">
+                            CVV
+                          </label>
                           <input
                             type="password"
                             name="cvv"
                             value={datosTarjeta.cvv}
                             onChange={handleTarjetaChange}
                             placeholder="•••"
-                            maxLength="3"
+                            maxLength={4}
                             required={form.metodoPago === "tarjeta"}
-                            className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg outline-none text-sm text-center"
+                            className="w-full rounded-xl border border-[#232A56]/15 bg-white px-3 py-2.5 text-center text-sm tabular-nums outline-none focus:border-[#0F93B9]"
                           />
                         </div>
                       </div>
@@ -338,13 +485,17 @@ export default function Checkout() {
                       animate={{ opacity: 1, y: 0 }}
                       className="space-y-2"
                     >
-                      <h4 className="text-sm font-bold text-slate-700">Pago Seguro vía PSE</h4>
-                      <p className="text-xs text-slate-400 mb-2">Serás redirigido a la plataforma oficial de tu entidad financiera al procesar la orden.</p>
-                      <label className="block text-[10px] font-bold text-slate-400 uppercase mb-1">Selecciona tu Banco</label>
+                      <h3 className="text-sm font-semibold text-[#232A56]">
+                        Pago vía PSE
+                      </h3>
+                      <p className="mb-2 text-xs text-[#232A56]/60">
+                        Selecciona tu entidad financiera para continuar con la
+                        orden.
+                      </p>
                       <select
                         value={bancoPse}
                         onChange={(e) => setBancoPse(e.target.value)}
-                        className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg outline-none text-sm"
+                        className="w-full rounded-xl border border-[#232A56]/15 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-[#0F93B9]"
                       >
                         <option value="">-- Elige un banco --</option>
                         <option value="bancolombia">Bancolombia</option>
@@ -359,92 +510,103 @@ export default function Checkout() {
                     <motion.div
                       initial={{ opacity: 0, y: 5 }}
                       animate={{ opacity: 1, y: 0 }}
-                      className="flex items-start gap-3 text-amber-800"
+                      className="flex items-start gap-3 text-[#232A56]"
                     >
-                      <span className="text-2xl mt-0.5">📦</span>
+                      <CheckCircle2
+                        size={20}
+                        className="mt-0.5 shrink-0 text-[#0F93B9]"
+                      />
                       <div>
-                        <h4 className="text-sm font-bold text-amber-900">¡Pagas cuando recibas en casa!</h4>
-                        <p className="text-xs text-amber-700/90 leading-relaxed mt-0.5">
-                          No tienes que ingresar credenciales bancarias. Recuerda tener listo el dinero en efectivo para cancelarle directamente a la transportadora cuando entreguen tus productos.
+                        <h3 className="text-sm font-semibold">
+                          Pago contra entrega
+                        </h3>
+                        <p className="mt-0.5 text-xs leading-relaxed text-[#232A56]/70">
+                          Cancela al recibir tu pedido en flota refrigerada. No
+                          se solicitan datos bancarios en este paso.
                         </p>
                       </div>
                     </motion.div>
                   )}
                 </div>
 
-                <div className="mt-6 flex items-center gap-2 bg-emerald-50 text-emerald-700 p-3 rounded-xl text-xs font-medium">
+                <div className="flex items-center gap-2 rounded-2xl bg-emerald-50 p-3.5 text-xs font-medium text-emerald-700 ring-1 ring-emerald-200/70">
                   <ShieldCheck size={16} className="shrink-0" />
                   <span>
-                    Tus datos y transacciones están cifrados de extremo a
-                    extremo de forma segura.
+                    Tus datos de contacto y despacho se transmiten bajo
+                    cifrado seguro.
                   </span>
                 </div>
-              </div>
+              </section>
 
               <button
                 type="submit"
-                disabled={loading || cart.length === 0}
-                className="w-full bg-[#1a1f3c] text-white p-4 rounded-xl font-black hover:bg-[#242a57] active:scale-[0.99] transition-all shadow-xl shadow-slate-200 flex items-center justify-center gap-2 disabled:opacity-50 text-base cursor-pointer"
+                disabled={loading || itemsSource.length === 0}
+                className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#DD7126] p-4 text-base font-semibold text-white shadow-lg transition-all hover:bg-[#232A56] disabled:opacity-50"
               >
                 {loading
-                  ? "Procesando Pedido..."
+                  ? "Procesando pedido..."
                   : form.metodoPago === "efectivo"
-                    ? "Confirmar y Finalizar Pedido"
-                    : `Confirmar y Pagar $${total.toLocaleString("es-CO")}`}
+                    ? "Confirmar y finalizar pedido"
+                    : `Confirmar y pagar $${total.toLocaleString("es-CO")}`}
               </button>
             </form>
           </motion.div>
 
           {/* COLUMNA DERECHA: RESUMEN DE COMPRA */}
-          <div className="lg:col-span-5 lg:sticky lg:top-24 space-y-4">
-            <div className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm">
-              <div className="flex items-center gap-2 border-b pb-4 mb-4">
-                <ShoppingBag size={18} className="text-slate-400" />
-                <h3 className="font-bold text-slate-700">
-                  Resumen del Pedido ({cart.length})
-                </h3>
+          <aside className="space-y-4 lg:sticky lg:top-28 lg:col-span-5">
+            <div className="rounded-3xl bg-[#232A56] p-6 text-white shadow-xl md:p-7">
+              <div className="mb-4 flex items-center gap-2 border-b border-white/10 pb-4">
+                <ShoppingBag size={18} className="text-[#DD7126]" />
+                <h2 className="text-base font-semibold">
+                  Resumen del pedido ({itemsSource.length})
+                </h2>
               </div>
 
-              <div className="max-h-64 overflow-y-auto divide-y divide-slate-100 pr-2">
-                {cart.map((item) => (
+              <div className="max-h-64 divide-y divide-white/10 overflow-y-auto pr-1">
+                {itemsSource.map((item) => (
                   <div
                     key={item.id}
-                    className="flex items-center gap-4 py-3 first:pt-0 last:pb-0"
+                    className="flex items-center gap-3.5 py-3 first:pt-0 last:pb-0"
                   >
                     <img
                       src={item.imagen}
                       alt={item.nombre}
-                      className="w-14 h-14 object-cover rounded-lg bg-slate-50 border border-slate-100 shrink-0"
+                      className="h-14 w-14 shrink-0 rounded-xl border border-white/10 bg-white/5 object-cover"
                     />
-                    <div className="flex-1 min-w-0">
-                      <h4 className="text-sm font-bold text-slate-800 truncate">
+                    <div className="min-w-0 flex-1">
+                      <h3 className="truncate text-sm font-medium text-white">
                         {item.nombre}
-                      </h4>
-                      <p className="text-xs text-slate-400">
+                      </h3>
+                      <p className="text-xs text-white/55">
                         Cant: {item.cantidad}
                       </p>
                     </div>
-                    <span className="text-sm font-black text-slate-900 shrink-0">
+                    <span className="shrink-0 text-sm font-semibold tabular-nums text-white">
                       $
                       {(
-                        (item.precio_oferta || item.precio) * item.cantidad
+                        getUnitPrice(item) * Number(item.cantidad || 1)
                       ).toLocaleString("es-CO")}
                     </span>
                   </div>
                 ))}
               </div>
 
-              <div className="border-t pt-4 mt-4 space-y-2 text-sm text-slate-500">
+              <div className="mt-4 space-y-2.5 border-t border-white/10 pt-4 text-sm text-white/75">
                 <div className="flex justify-between">
                   <span>Subtotal</span>
-                  <span className="font-medium text-slate-800">
+                  <span className="font-medium tabular-nums text-white">
                     ${subtotal.toLocaleString("es-CO")}
                   </span>
                 </div>
-                <div className="flex justify-between items-center">
-                  <span>Costo de Envío</span>
+
+                <div className="flex items-center justify-between">
+                  <span>Costo de envío</span>
                   <span
-                    className={`font-medium ${envio === 0 ? "text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded text-xs font-bold" : "text-slate-800"}`}
+                    className={
+                      envio === 0
+                        ? "rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-xs font-semibold text-emerald-300"
+                        : "font-medium tabular-nums text-white"
+                    }
                   >
                     {envio === 0
                       ? "Gratis"
@@ -452,12 +614,23 @@ export default function Checkout() {
                   </span>
                 </div>
 
-                <div className="border-t-2 border-dashed pt-4 mt-2 flex justify-between items-end">
-                  <span className="font-bold text-slate-700 text-base">
-                    Total a Pagar
+                {descuento > 0 && (
+                  <div className="flex justify-between text-xs font-semibold text-[#0F93B9]">
+                    <span>
+                      Cupón {cuponAplicado?.codigo ? `(${cuponAplicado.codigo})` : ""}
+                    </span>
+                    <span className="tabular-nums">
+                      -${descuento.toLocaleString("es-CO")}
+                    </span>
+                  </div>
+                )}
+
+                <div className="mt-3 flex items-end justify-between border-t border-dashed border-white/15 pt-4">
+                  <span className="text-xs font-semibold uppercase tracking-[0.18em] text-white/65">
+                    Total a pagar
                   </span>
-                  <span className="text-2xl font-black text-slate-900 flex items-start leading-none">
-                    <span className="text-orange-500 text-sm font-bold mt-0.5 mr-0.5">
+                  <span className="flex items-start text-3xl font-semibold leading-none tabular-nums text-white">
+                    <span className="mr-1 mt-0.5 text-base text-[#DD7126]">
                       $
                     </span>
                     {total.toLocaleString("es-CO")}
@@ -465,9 +638,9 @@ export default function Checkout() {
                 </div>
               </div>
             </div>
-          </div>
+          </aside>
         </div>
       </div>
-    </div>
+    </main>
   );
 }

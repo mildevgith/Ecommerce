@@ -1,21 +1,40 @@
+// src/pages/Carrito.jsx
+import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowLeft,
   CheckCircle2,
   CreditCard,
   Loader2,
+  MessageCircle,
   Minus,
   Plus,
+  RotateCcw,
+  ShieldCheck,
   ShoppingBag,
+  Snowflake,
   Sparkles,
   Ticket,
   Trash2,
   Truck,
-  XCircle
+  XCircle,
 } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import api from "../axios";
 import { useCart } from "../context/CartContext";
+
+const FREE_SHIPPING_THRESHOLD = 150000;
+const STANDARD_SHIPPING_COST = 8000;
+const WHATSAPP_NUMBER = "573174262521";
+
+function getUnitPrice(item) {
+  const regular = Number(item?.precio || 0);
+  const oferta = Number(item?.precio_oferta || 0);
+  if (oferta > 0 && regular > 0 && oferta < regular) {
+    return oferta;
+  }
+  return regular;
+}
 
 export default function Carrito() {
   const {
@@ -23,6 +42,7 @@ export default function Carrito() {
     updateQuantity,
     removeFromCart,
     clearCart,
+    addToCart,
     stockError,
     clearStockError,
   } = useCart();
@@ -32,14 +52,47 @@ export default function Carrito() {
   const [appliedCoupon, setAppliedCoupon] = useState(null);
   const [couponLoading, setCouponLoading] = useState(false);
   const [couponStatus, setCouponStatus] = useState({ type: "", text: "" });
+  const [snapshotCart, setSnapshotCart] = useState(null);
 
-  const subtotal = cart.reduce(
-    (acc, item) => acc + item.precio * item.cantidad,
-    0
+  const totalUnits = useMemo(
+    () => cart.reduce((acc, item) => acc + Number(item.cantidad || 1), 0),
+    [cart]
   );
 
-  const costoEnvio = subtotal >= 150000 || subtotal === 0 ? 0 : 8000;
-  const descuentoMonto = appliedCoupon ? appliedCoupon.descuento : 0;
+  const subtotal = useMemo(
+    () =>
+      cart.reduce(
+        (acc, item) => acc + getUnitPrice(item) * Number(item.cantidad || 1),
+        0
+      ),
+    [cart]
+  );
+
+  const offerSavings = useMemo(
+    () =>
+      cart.reduce((acc, item) => {
+        const regular = Number(item?.precio || 0);
+        const unit = getUnitPrice(item);
+        const qty = Number(item.cantidad || 1);
+        return acc + (regular > unit ? (regular - unit) * qty : 0);
+      }, 0),
+    [cart]
+  );
+
+  const costoEnvio =
+    subtotal >= FREE_SHIPPING_THRESHOLD || subtotal === 0
+      ? 0
+      : STANDARD_SHIPPING_COST;
+  const remainingForFreeShipping = Math.max(
+    0,
+    FREE_SHIPPING_THRESHOLD - subtotal
+  );
+  const shippingProgress = Math.min(
+    100,
+    Math.round((subtotal / FREE_SHIPPING_THRESHOLD) * 100)
+  );
+
+  const descuentoMonto = appliedCoupon ? Number(appliedCoupon.descuento || 0) : 0;
   const totalFinal = Math.max(0, subtotal + costoEnvio - descuentoMonto);
 
   const handleApplyCoupon = async (e) => {
@@ -78,6 +131,25 @@ export default function Carrito() {
     setCouponStatus({ type: "", text: "" });
   };
 
+  const handleClearCartWithUndo = () => {
+    if (cart.length === 0) return;
+    setSnapshotCart(cart.map((item) => ({ ...item })));
+    clearCart();
+    setAppliedCoupon(null);
+    setCouponStatus({ type: "", text: "" });
+  };
+
+  const handleRestoreCart = () => {
+    if (!snapshotCart || snapshotCart.length === 0) return;
+    snapshotCart.forEach((item) => {
+      const qty = Number(item.cantidad || 1);
+      for (let i = 0; i < qty; i += 1) {
+        addToCart(item);
+      }
+    });
+    setSnapshotCart(null);
+  };
+
   const handleProceedToCheckout = () => {
     navigate("/checkout", {
       state: {
@@ -93,75 +165,154 @@ export default function Carrito() {
     });
   };
 
+  const whatsappCartSummaryUrl = useMemo(() => {
+    const lines = cart.map(
+      (item) =>
+        `• ${item.nombre} x${item.cantidad} ($${(
+          getUnitPrice(item) * item.cantidad
+        ).toLocaleString("es-CO")})`
+    );
+    const message = [
+      "¡Hola Expomarket! Quisiera cotizar este pedido:",
+      ...lines,
+      `Subtotal estimado: $${subtotal.toLocaleString("es-CO")}`,
+    ].join("\n");
+    return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
+  }, [cart, subtotal]);
+
   return (
-    <div className="pt-24 pb-16 md:pt-32 md:pb-24 px-4 sm:px-6 min-h-screen bg-slate-50/60 text-slate-900 selection:bg-orange-200">
-      <div className="max-w-6xl mx-auto">
-        <div className="flex flex-col items-center mb-10 md:mb-14">
-          <div className="bg-[#DE6E28]/15 p-4 rounded-2xl mb-3.5 border border-[#DE6E28]/30 shadow-xs">
-            <ShoppingBag className="text-[#DE6E28] w-7 h-7 md:w-9 md:h-9" />
+    <main className="min-h-screen bg-[#FAF9F6] px-4 pb-20 pt-24 text-[#232A56] selection:bg-[#0F93B9]/20 selection:text-[#232A56] sm:px-6 md:pb-28 md:pt-32">
+      <div className="mx-auto max-w-6xl">
+        {/* Encabezado editorial */}
+        <div className="mb-10 flex flex-col justify-between gap-4 border-b border-[#232A56]/10 pb-6 md:flex-row md:items-end">
+          <div>
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.22em] text-[#0F93B9]">
+              <Snowflake className="h-3.5 w-3.5 text-[#DD7126]" />
+              Cadena de frío · Cali
+            </span>
+            <h1 className="mt-1.5 flex items-center gap-3 text-3xl font-semibold tracking-tight text-[#232A56] md:text-4xl">
+              <ShoppingBag className="h-7 w-7 text-[#DD7126]" />
+              Tu carrito
+            </h1>
+            <p className="mt-1.5 text-sm text-[#232A56]/65">
+              Revisa cantidades, aplica cupones y confirma tu despacho
+              refrigerado.
+            </p>
           </div>
-          <h2 className="text-3xl md:text-4xl font-black text-[#242A57] tracking-tight">
-            Tu Carrito de Compras
-          </h2>
-          <p className="text-slate-500 text-sm md:text-base font-medium mt-1 text-center">
-            Revisa tus productos y asegura la cadena de frío para tu hogar o negocio.
-          </p>
+
+          <Link
+            to="/productos"
+            className="inline-flex w-fit items-center gap-2 rounded-full bg-white px-4 py-2 text-xs font-semibold text-[#232A56] ring-1 ring-[#232A56]/15 transition-colors hover:border-[#0F93B9] hover:text-[#0F93B9]"
+          >
+            <ArrowLeft size={14} /> Seguir explorando
+          </Link>
         </div>
 
         {cart.length === 0 ? (
-          <div className="max-w-xl mx-auto text-center bg-white border border-slate-100 py-16 px-8 rounded-3xl shadow-xl shadow-slate-200/50">
-            <div className="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-4 text-slate-400">
+          <div className="mx-auto max-w-xl rounded-3xl bg-white px-8 py-16 text-center shadow-sm ring-1 ring-[#232A56]/10">
+            <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-[#FAF9F6] text-[#232A56]/40 ring-1 ring-[#232A56]/10">
               <ShoppingBag size={28} />
             </div>
-            <h3 className="text-xl font-black text-[#242A57] mb-2">
+            <h2 className="text-xl font-semibold text-[#232A56]">
               Tu carrito está vacío
-            </h3>
-            <p className="text-sm text-slate-500 font-medium mb-8">
-              Aún no has agregado productos del mar a tu pedido.
+            </h2>
+            <p className="mt-2 text-sm text-[#232A56]/60">
+              Aún no has agregado cortes o mariscos a tu pedido.
             </p>
-            <Link
-              to="/productos"
-              className="inline-flex items-center gap-2 bg-[#242A57] hover:bg-[#DE6E28] text-white px-8 py-4 rounded-2xl font-black text-xs uppercase tracking-wider transition-all shadow-lg justify-center"
-            >
-              <ArrowLeft size={16} /> Ver Catálogo de Productos
-            </Link>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-            <div className="lg:col-span-7 bg-white shadow-xl shadow-slate-200/50 rounded-3xl p-6 md:p-8 border border-slate-100">
-              <div className="flex justify-between items-center mb-6 border-b border-slate-100 pb-4">
-                <h3 className="font-black text-slate-800 text-base flex items-center gap-2">
-                  <span>Productos seleccionados</span>
-                  <span className="bg-slate-100 text-[#242A57] text-xs px-2.5 py-0.5 rounded-full font-bold">
-                    {cart.reduce((acc, item) => acc + item.cantidad, 0)}
-                  </span>
-                </h3>
+
+            <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
+              <Link
+                to="/productos"
+                className="inline-flex items-center justify-center gap-2 rounded-full bg-[#232A56] px-7 py-3.5 text-xs font-semibold uppercase tracking-wider text-white transition-colors hover:bg-[#DD7126]"
+              >
+                Ver catálogo
+              </Link>
+              {snapshotCart && snapshotCart.length > 0 && (
                 <button
                   type="button"
-                  onClick={clearCart}
-                  className="text-rose-500 text-xs font-bold flex items-center gap-1.5 bg-rose-50 px-3 py-1.5 rounded-xl hover:bg-rose-100 transition-colors"
+                  onClick={handleRestoreCart}
+                  className="inline-flex items-center justify-center gap-2 rounded-full border border-[#0F93B9]/40 px-6 py-3.5 text-xs font-semibold text-[#0F93B9] transition-colors hover:bg-[#0F93B9] hover:text-white"
                 >
-                  <Trash2 size={14} /> Vaciar Carrito
+                  <RotateCcw size={14} /> Restaurar carrito anterior
+                </button>
+              )}
+            </div>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
+            {/* Columna izquierda: Productos */}
+            <section className="rounded-3xl bg-white p-6 shadow-sm ring-1 ring-[#232A56]/10 lg:col-span-7 md:p-8">
+              <div className="mb-6 flex items-center justify-between border-b border-[#232A56]/10 pb-4">
+                <h2 className="flex items-center gap-2.5 text-base font-semibold text-[#232A56]">
+                  <span>Productos seleccionados</span>
+                  <span className="rounded-full bg-[#FAF9F6] px-3 py-0.5 text-xs font-semibold tabular-nums text-[#232A56] ring-1 ring-[#232A56]/15">
+                    {totalUnits}
+                  </span>
+                </h2>
+                <button
+                  type="button"
+                  onClick={handleClearCartWithUndo}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-rose-50 px-3.5 py-1.5 text-xs font-semibold text-rose-600 transition-colors hover:bg-rose-100"
+                >
+                  <Trash2 size={13} /> Vaciar
                 </button>
               </div>
 
-              {stockError && (
-                <div className="mb-6 flex items-center justify-between gap-3 rounded-2xl bg-rose-50 border border-rose-200 px-4 py-3 text-xs font-bold text-rose-700">
-                  <div className="flex items-center gap-2">
-                    <XCircle size={16} className="shrink-0 text-rose-600" />
-                    <span>{stockError}</span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={clearStockError}
-                    className="text-rose-800 underline shrink-0"
-                  >
-                    Cerrar
-                  </button>
+              {/* Barra de progreso envío gratis */}
+              <div className="mb-6 rounded-2xl bg-[#FAF9F6] p-4 ring-1 ring-[#232A56]/10">
+                <div className="flex items-center justify-between gap-2 text-xs">
+                  <span className="flex items-center gap-2 font-medium text-[#232A56]">
+                    <Truck size={15} className="text-[#0F93B9]" />
+                    {remainingForFreeShipping === 0 ? (
+                      <strong className="text-emerald-700">
+                        ¡Desbloqueaste envío refrigerado gratis en Cali!
+                      </strong>
+                    ) : (
+                      <>
+                        Te faltan{" "}
+                        <strong className="tabular-nums text-[#DD7126]">
+                          ${remainingForFreeShipping.toLocaleString("es-CO")}
+                        </strong>{" "}
+                        para envío gratis
+                      </>
+                    )}
+                  </span>
+                  <span className="font-semibold tabular-nums text-[#232A56]/60">
+                    {shippingProgress}%
+                  </span>
                 </div>
-              )}
+                <div className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-[#232A56]/10">
+                  <div
+                    className="h-full rounded-full bg-[#0F93B9] transition-all duration-500"
+                    style={{ width: `${shippingProgress}%` }}
+                  />
+                </div>
+              </div>
 
-              <div className="space-y-6">
+              <AnimatePresence>
+                {stockError && (
+                  <motion.div
+                    initial={{ opacity: 0, y: -6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -6 }}
+                    className="mb-6 flex items-center justify-between gap-3 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-semibold text-rose-700"
+                  >
+                    <div className="flex items-center gap-2">
+                      <XCircle size={16} className="shrink-0 text-rose-600" />
+                      <span>{stockError}</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={clearStockError}
+                      className="shrink-0 text-rose-800 underline"
+                    >
+                      Cerrar
+                    </button>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+
+              <div className="divide-y divide-[#232A56]/10">
                 {cart.map((item) => {
                   const maxStock =
                     item?.stock !== undefined && item?.stock !== null
@@ -169,89 +320,107 @@ export default function Carrito() {
                       : null;
                   const reachedMaxStock =
                     maxStock !== null && item.cantidad >= maxStock;
+                  const regularPrice = Number(item?.precio || 0);
+                  const unitPrice = getUnitPrice(item);
+                  const hasOffer = unitPrice < regularPrice;
+                  const itemSubtotal = unitPrice * Number(item.cantidad || 1);
 
                   return (
                     <div
                       key={item.id}
-                      className="flex flex-col sm:flex-row items-start sm:items-center gap-4 border-b border-slate-100 pb-6 last:border-0 last:pb-0"
+                      className="flex flex-col gap-4 py-6 first:pt-0 last:pb-0 sm:flex-row sm:items-center"
                     >
                       <img
                         src={item.imagen}
                         alt={item.nombre}
-                        className="w-24 h-24 object-cover rounded-2xl shadow-sm border border-slate-100 shrink-0"
+                        className="h-24 w-24 shrink-0 rounded-2xl border border-[#232A56]/10 object-cover"
                       />
 
-                      <div className="flex-1 w-full flex flex-col justify-between">
-                        <div className="flex justify-between items-start gap-2">
+                      <div className="flex w-full flex-1 flex-col justify-between">
+                        <div className="flex items-start justify-between gap-3">
                           <div>
-                            <h4 className="font-black text-slate-800 text-base line-clamp-1">
+                            <h3 className="line-clamp-1 text-base font-semibold text-[#232A56]">
                               {item.nombre}
-                            </h4>
-                            <p className="text-[#DE6E28] font-black text-sm mt-0.5">
-                              ${item.precio?.toLocaleString("es-CO")}{" "}
-                              <span className="text-slate-400 font-normal text-xs">
-                                / Unid
+                            </h3>
+                            <div className="mt-1 flex items-center gap-2 text-sm">
+                              <span
+                                className={`font-semibold tabular-nums ${
+                                  hasOffer ? "text-[#DD7126]" : "text-[#232A56]"
+                                }`}
+                              >
+                                ${unitPrice.toLocaleString("es-CO")}
                               </span>
-                            </p>
+                              {hasOffer && (
+                                <span className="text-xs tabular-nums text-[#232A56]/40 line-through">
+                                  ${regularPrice.toLocaleString("es-CO")}
+                                </span>
+                              )}
+                              <span className="text-xs text-[#232A56]/50">
+                                / {item.unidad || "unid"}
+                              </span>
+                            </div>
                             {maxStock !== null && (
-                              <p className="text-[11px] text-slate-400 font-medium mt-0.5">
+                              <p className="mt-0.5 text-[11px] text-[#232A56]/50">
                                 Disponible: {maxStock}{" "}
                                 {maxStock === 1 ? "unidad" : "unidades"}
                               </p>
                             )}
                           </div>
 
-                          <div className="text-right hidden sm:block">
-                            <span className="text-[10px] text-slate-400 uppercase tracking-widest font-bold block">
+                          <div className="hidden text-right sm:block">
+                            <span className="block text-[10px] font-semibold uppercase tracking-[0.16em] text-[#232A56]/45">
                               Subtotal
                             </span>
-                            <p className="font-black text-[#242A57] text-base">
-                              ${(item.precio * item.cantidad).toLocaleString("es-CO")}
+                            <p className="text-base font-semibold tabular-nums text-[#232A56]">
+                              ${itemSubtotal.toLocaleString("es-CO")}
                             </p>
                           </div>
                         </div>
 
-                        <div className="flex items-center justify-between mt-4">
-                          <div className="flex items-center bg-slate-100 rounded-xl p-1 border border-slate-200/60">
+                        <div className="mt-4 flex items-center justify-between">
+                          <div className="flex items-center rounded-full bg-[#FAF9F6] p-1 ring-1 ring-[#232A56]/15">
                             <button
                               type="button"
                               onClick={() => updateQuantity(item.id, -1)}
-                              className="p-1.5 hover:bg-white rounded-lg transition-colors text-slate-600 shadow-2xs"
+                              aria-label={`Disminuir cantidad de ${item.nombre}`}
+                              className="flex h-7 w-7 items-center justify-center rounded-full text-[#232A56] transition-colors hover:bg-white"
                             >
-                              <Minus size={14} />
+                              <Minus size={13} />
                             </button>
-                            <span className="w-10 text-center font-black text-sm text-[#242A57]">
+                            <span className="w-9 text-center text-sm font-semibold tabular-nums text-[#232A56]">
                               {item.cantidad}
                             </span>
                             <button
                               type="button"
                               onClick={() => updateQuantity(item.id, 1)}
                               disabled={reachedMaxStock}
+                              aria-label={`Aumentar cantidad de ${item.nombre}`}
                               title={
                                 reachedMaxStock
                                   ? `Máximo disponible: ${maxStock}`
                                   : "Aumentar cantidad"
                               }
-                              className={`p-1.5 rounded-lg transition-colors shadow-2xs ${
+                              className={`flex h-7 w-7 items-center justify-center rounded-full transition-colors ${
                                 reachedMaxStock
-                                  ? "opacity-40 cursor-not-allowed text-slate-400"
-                                  : "hover:bg-white text-slate-600"
+                                  ? "cursor-not-allowed opacity-35"
+                                  : "text-[#232A56] hover:bg-white"
                               }`}
                             >
-                              <Plus size={14} />
+                              <Plus size={13} />
                             </button>
                           </div>
 
-                          <span className="sm:hidden text-xs font-black text-[#242A57]">
-                            Total: ${(item.precio * item.cantidad).toLocaleString("es-CO")}
+                          <span className="text-xs font-semibold tabular-nums text-[#232A56] sm:hidden">
+                            Total: ${itemSubtotal.toLocaleString("es-CO")}
                           </span>
 
                           <button
                             type="button"
                             onClick={() => removeFromCart(item.id)}
-                            className="p-2 text-slate-400 hover:text-rose-500 bg-slate-50 hover:bg-rose-50 rounded-xl transition-all"
+                            aria-label={`Eliminar ${item.nombre}`}
+                            className="flex h-9 w-9 items-center justify-center rounded-full bg-[#FAF9F6] text-[#232A56]/55 transition-colors hover:bg-rose-50 hover:text-rose-600"
                           >
-                            <Trash2 size={16} />
+                            <Trash2 size={15} />
                           </button>
                         </div>
                       </div>
@@ -259,31 +428,41 @@ export default function Carrito() {
                   );
                 })}
               </div>
-            </div>
+            </section>
 
-            <div className="lg:col-span-5 bg-white shadow-xl shadow-slate-200/50 rounded-3xl p-6 md:p-8 border border-slate-100 lg:sticky lg:top-28">
-              <h3 className="font-black text-xl text-[#242A57] mb-6 pb-3 border-b border-slate-100 flex items-center justify-between">
-                <span>Resumen del Pedido</span>
-                <Sparkles size={18} className="text-[#DE6E28]" />
-              </h3>
+            {/* Columna derecha: Resumen sticky */}
+            <aside className="rounded-3xl bg-[#232A56] p-6 text-white shadow-xl lg:sticky lg:top-28 lg:col-span-5 md:p-8">
+              <div className="mb-6 flex items-center justify-between border-b border-white/10 pb-4">
+                <h2 className="text-xl font-semibold">Resumen del pedido</h2>
+                <Sparkles size={18} className="text-[#DD7126]" />
+              </div>
 
-              <div className="space-y-4 text-sm font-medium text-slate-600 mb-6">
+              <div className="mb-6 space-y-3.5 text-sm text-white/80">
                 <div className="flex justify-between">
-                  <span>Subtotal productos:</span>
-                  <span className="text-slate-800 font-bold">
+                  <span>Subtotal productos</span>
+                  <span className="font-semibold tabular-nums text-white">
                     ${subtotal.toLocaleString("es-CO")}
                   </span>
                 </div>
 
-                <div className="flex justify-between items-center">
+                {offerSavings > 0 && (
+                  <div className="flex justify-between text-xs text-[#0F93B9]">
+                    <span>Ahorro por ofertas</span>
+                    <span className="font-semibold tabular-nums">
+                      -${offerSavings.toLocaleString("es-CO")}
+                    </span>
+                  </div>
+                )}
+
+                <div className="flex items-center justify-between">
                   <span className="flex items-center gap-1.5">
-                    <Truck size={16} className="text-[#DE6E28]" /> Envío en Cali:
+                    <Truck size={15} className="text-[#0F93B9]" /> Envío en Cali
                   </span>
                   <span
                     className={
                       costoEnvio === 0
-                        ? "text-emerald-600 font-black bg-emerald-50 px-2.5 py-1 rounded-lg text-xs border border-emerald-100"
-                        : "text-slate-800 font-bold"
+                        ? "rounded-full bg-emerald-500/20 px-3 py-0.5 text-xs font-semibold text-emerald-300 ring-1 ring-emerald-400/30"
+                        : "font-semibold tabular-nums text-white"
                     }
                   >
                     {costoEnvio === 0
@@ -293,26 +472,21 @@ export default function Carrito() {
                 </div>
 
                 {appliedCoupon && (
-                  <div className="flex justify-between items-center text-emerald-600 font-bold bg-emerald-50/80 p-2.5 rounded-xl border border-emerald-100">
-                    <span className="flex items-center gap-1 text-xs">
-                      <Ticket size={15} /> Cupón ({appliedCoupon.codigo}):
+                  <div className="flex items-center justify-between rounded-2xl bg-emerald-500/15 px-3.5 py-2.5 text-xs font-semibold text-emerald-300 ring-1 ring-emerald-400/30">
+                    <span className="flex items-center gap-1.5">
+                      <Ticket size={14} /> Cupón ({appliedCoupon.codigo})
                     </span>
-                    <span>-${descuentoMonto.toLocaleString("es-CO")}</span>
+                    <span className="tabular-nums">
+                      -${descuentoMonto.toLocaleString("es-CO")}
+                    </span>
                   </div>
-                )}
-
-                {subtotal < 150000 && (
-                  <p className="text-xs text-orange-600 bg-orange-50 p-3 rounded-2xl font-medium border border-orange-100 leading-relaxed">
-                    💡 ¡Agrega{" "}
-                    <strong>${(150000 - subtotal).toLocaleString("es-CO")}</strong>{" "}
-                    más en productos para obtener <strong>envío gratis</strong>!
-                  </p>
                 )}
               </div>
 
-              <div className="mb-6 bg-slate-50 p-4 rounded-2xl border border-slate-100">
-                <label className="block text-xs font-black text-slate-700 uppercase tracking-wider mb-2">
-                  ¿Tienes un cupón de descuento?
+              {/* Cupón */}
+              <div className="mb-6 rounded-2xl bg-white/5 p-4 ring-1 ring-white/10">
+                <label className="mb-2 block text-[11px] font-semibold uppercase tracking-[0.16em] text-white/70">
+                  Cupón de descuento
                 </label>
 
                 {!appliedCoupon ? (
@@ -320,8 +494,8 @@ export default function Carrito() {
                     <div className="flex gap-2">
                       <div className="relative flex-1">
                         <Ticket
-                          size={16}
-                          className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
+                          size={15}
+                          className="absolute left-3.5 top-1/2 -translate-y-1/2 text-white/45"
                         />
                         <input
                           type="text"
@@ -331,16 +505,16 @@ export default function Carrito() {
                           }
                           placeholder="Ej: EXPO2026"
                           disabled={couponLoading}
-                          className="w-full pl-10 pr-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-bold uppercase tracking-wider focus:outline-none focus:border-[#DE6E28] transition-colors"
+                          className="w-full rounded-xl bg-white/10 py-2.5 pl-10 pr-3 text-xs font-semibold uppercase tracking-wider text-white outline-none ring-1 ring-white/15 placeholder:text-white/35 focus:ring-[#0F93B9]"
                         />
                       </div>
                       <button
                         type="submit"
                         disabled={couponLoading || !couponCode.trim()}
-                        className="bg-[#242A57] hover:bg-[#DE6E28] text-white px-4 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider transition-colors disabled:opacity-50 flex items-center justify-center shrink-0"
+                        className="flex shrink-0 items-center justify-center rounded-xl bg-[#DD7126] px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-white transition-colors hover:bg-white hover:text-[#232A56] disabled:opacity-45"
                       >
                         {couponLoading ? (
-                          <Loader2 size={16} className="animate-spin" />
+                          <Loader2 size={15} className="animate-spin" />
                         ) : (
                           "Aplicar"
                         )}
@@ -349,10 +523,10 @@ export default function Carrito() {
 
                     {couponStatus.text && (
                       <div
-                        className={`flex items-center gap-1.5 text-xs font-semibold mt-2 ${
+                        className={`mt-2 flex items-center gap-1.5 text-xs font-medium ${
                           couponStatus.type === "success"
-                            ? "text-emerald-600"
-                            : "text-rose-500"
+                            ? "text-emerald-300"
+                            : "text-rose-300"
                         }`}
                       >
                         {couponStatus.type === "success" ? (
@@ -365,14 +539,14 @@ export default function Carrito() {
                     )}
                   </form>
                 ) : (
-                  <div className="flex items-center justify-between bg-emerald-100/60 border border-emerald-300/50 p-2.5 rounded-xl">
-                    <span className="text-xs font-bold text-emerald-800">
+                  <div className="flex items-center justify-between rounded-xl bg-emerald-500/15 px-3.5 py-2.5 ring-1 ring-emerald-400/30">
+                    <span className="text-xs font-semibold text-emerald-200">
                       Cupón <strong>{appliedCoupon.codigo}</strong> aplicado
                     </span>
                     <button
                       type="button"
                       onClick={handleRemoveCoupon}
-                      className="text-rose-600 hover:text-rose-800 text-xs font-bold underline"
+                      className="text-xs font-semibold text-rose-300 underline hover:text-white"
                     >
                       Quitar
                     </button>
@@ -380,37 +554,45 @@ export default function Carrito() {
                 )}
               </div>
 
-              <div className="pt-4 border-t-2 border-dashed border-slate-100 mb-8">
-                <div className="flex justify-between items-center">
-                  <span className="text-slate-500 font-black text-sm uppercase tracking-wider">
-                    Total a Pagar:
-                  </span>
-                  <p className="text-3xl font-black text-[#242A57]">
-                    <span className="text-[#DE6E28] text-lg mr-0.5">$</span>
-                    {totalFinal.toLocaleString("es-CO")}
-                  </p>
-                </div>
+              {/* Total */}
+              <div className="mb-7 flex items-baseline justify-between border-t border-dashed border-white/15 pt-5">
+                <span className="text-xs font-semibold uppercase tracking-[0.18em] text-white/65">
+                  Total a pagar
+                </span>
+                <p className="text-3xl font-semibold tabular-nums text-white">
+                  <span className="mr-1 text-lg text-[#DD7126]">$</span>
+                  {totalFinal.toLocaleString("es-CO")}
+                </p>
               </div>
 
-              <div className="flex flex-col gap-3.5">
+              {/* CTAs */}
+              <div className="flex flex-col gap-3">
                 <button
                   type="button"
                   onClick={handleProceedToCheckout}
-                  className="w-full text-center bg-[#DE6E28] hover:bg-[#c55d1f] text-white font-black px-6 py-4 rounded-2xl shadow-lg shadow-orange-500/25 text-sm flex items-center justify-center gap-2.5 transition-all transform hover:scale-[1.01]"
+                  className="flex w-full items-center justify-center gap-2.5 rounded-full bg-[#DD7126] px-6 py-4 text-sm font-semibold text-white shadow-lg transition-all hover:bg-white hover:text-[#232A56]"
                 >
-                  <CreditCard size={18} /> Proceder al Pago Seguro
+                  <CreditCard size={18} /> Proceder al pago seguro
                 </button>
-                <Link
-                  to="/productos"
-                  className="w-full text-center bg-slate-100 hover:bg-slate-200 text-slate-700 font-black px-6 py-3.5 rounded-2xl text-xs uppercase tracking-wider transition-colors"
+
+                <a
+                  href={whatsappCartSummaryUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex w-full items-center justify-center gap-2 rounded-full border border-[#0F93B9]/50 px-6 py-3 text-xs font-semibold text-[#0F93B9] transition-colors hover:bg-[#0F93B9] hover:text-white"
                 >
-                  Seguir Comprando
-                </Link>
+                  <MessageCircle size={16} /> Cotizar carrito por WhatsApp
+                </a>
               </div>
-            </div>
+
+              <div className="mt-6 flex items-center justify-center gap-2 text-[11px] text-white/55">
+                <ShieldCheck size={14} className="text-[#0F93B9]" />
+                <span>Despacho refrigerado · Grupo GRB SAS</span>
+              </div>
+            </aside>
           </div>
         )}
       </div>
-    </div>
+    </main>
   );
 }

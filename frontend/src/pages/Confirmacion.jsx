@@ -1,143 +1,294 @@
-import { motion } from "framer-motion"; // Animaciones de entrada
-import { CheckCircle, Home, Printer, AlertTriangle } from "lucide-react"; // Iconos UI
-import { Link, useLocation } from "react-router-dom"; // Navegación
+// src/pages/Confirmation.jsx
+import { motion } from "framer-motion";
+import {
+  AlertTriangle,
+  CheckCircle,
+  Home,
+  MessageCircle,
+  Printer,
+  Snowflake,
+} from "lucide-react";
+import { useMemo } from "react";
+import { Link, useLocation } from "react-router-dom";
+
+const WHATSAPP_NUMBER = "573174262521";
+
+const PAYMENT_LABELS = {
+  tarjeta: "Tarjeta de crédito / débito",
+  pse: "PSE / Transferencia",
+  efectivo: "Pago contra entrega",
+};
 
 export default function Confirmation() {
   const location = useLocation();
-  // Capturamos el objeto del pedido enviado desde el componente Checkout (via navigate state)
   const pedido = location.state?.pedido;
 
-  // VALIDACIÓN DE SEGURIDAD: 
-  // Si el usuario refresca la página o entra directo, no habrá 'pedido'. 
-  // Mostramos una alerta en lugar de romper el componente al intentar leer propiedades nulas.
   if (!pedido) {
     return (
-      <div className="pt-32 pb-16 bg-slate-50 min-h-screen flex items-center justify-center text-slate-900">
-        <div className="max-w-md w-full bg-white p-8 rounded-2xl border border-slate-200 text-center shadow-sm">
-          <AlertTriangle className="mx-auto text-amber-500 mb-4" size={48} />
-          <h3 className="text-xl font-bold text-slate-800">No se encontró información del pedido</h3>
-          <p className="text-sm text-slate-500 mt-2 mb-6">
-            Parece que intentaste acceder al comprobante directamente o la sesión de compra expiró.
+      <main className="flex min-h-screen items-center justify-center bg-[#FAF9F6] px-4 pb-16 pt-28 text-[#232A56]">
+        <div className="w-full max-w-md rounded-3xl bg-white p-8 text-center shadow-sm ring-1 ring-[#232A56]/10">
+          <AlertTriangle
+            className="mx-auto mb-4 text-[#DD7126]"
+            size={44}
+          />
+          <h1 className="text-xl font-semibold text-[#232A56]">
+            No se encontró información del pedido
+          </h1>
+          <p className="mt-2 mb-6 text-sm text-[#232A56]/65">
+            Parece que intentaste acceder al comprobante directamente o la
+            sesión de compra expiró.
           </p>
-          <Link to="/" className="inline-block bg-[#1a1f3c] text-white px-6 py-2.5 rounded-xl font-bold text-sm hover:bg-slate-800 transition-colors">
+          <Link
+            to="/"
+            className="inline-block rounded-full bg-[#232A56] px-6 py-3 text-xs font-semibold uppercase tracking-wider text-white transition-colors hover:bg-[#DD7126]"
+          >
             Volver a la tienda
           </Link>
         </div>
-      </div>
+      </main>
     );
   }
 
-  // Desestructuración de datos provenientes del backend (Django)
-  const { id, numero_pedido, fecha_creacion, datos_envio, items, total } = pedido;
+  const {
+    id,
+    numero_pedido,
+    fecha_creacion,
+    datos_envio,
+    items,
+    total,
+    costo_envio,
+    descuento,
+    cupon,
+  } = pedido;
 
-  // CÁLCULOS MATEMÁTICOS (basados en los datos recibidos):
-  const totalPagado = parseFloat(total || 0);
-  // Re-calculamos el subtotal real para mostrar el desglose limpio en la factura
-  const subtotalReal = items ? items.reduce((acc, item) => acc + (parseFloat(item.precio_unitario) * item.cantidad), 0) : 0;
-  const envioReal = totalPagado - subtotalReal; // Diferencia para obtener el costo de envío aplicado
+  const invoiceCode = `FAC-${numero_pedido || id}`;
+  const totalPagado = Number(total || 0);
+  const subtotalReal = Array.isArray(items)
+    ? items.reduce(
+        (acc, item) =>
+          acc + Number(item.precio_unitario || 0) * Number(item.cantidad || 1),
+        0
+      )
+    : 0;
 
-  // Función para abrir el diálogo de impresión del navegador
+  const descuentoReal = Number(descuento || 0);
+  const envioReal =
+    costo_envio !== undefined && costo_envio !== null
+      ? Number(costo_envio)
+      : Math.max(0, totalPagado + descuentoReal - subtotalReal);
+
+  const metodoPagoTexto =
+    PAYMENT_LABELS[datos_envio?.metodoPago] ||
+    datos_envio?.metodoPago ||
+    "Confirmado";
+
   const handlePrint = () => {
-    window.print(); 
+    window.print();
   };
 
+  const whatsappShareUrl = useMemo(() => {
+    const lines = [
+      `Hola Expomarket, acabo de confirmar mi pedido *${invoiceCode}*.`,
+      `Cliente: ${datos_envio?.nombre || ""}`,
+      `Total: $${totalPagado.toLocaleString("es-CO")} COP`,
+    ];
+    return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(lines.join("\n"))}`;
+  }, [invoiceCode, datos_envio?.nombre, totalPagado]);
+
   return (
-    <div className="pt-24 pb-16 bg-slate-50 min-h-screen text-slate-900">
-      <div className="max-w-3xl mx-auto px-4">
-        
-        {/* SECCIÓN 1: MENSAJE DE ÉXITO (print:hidden asegura que esto NO salga en el PDF) */}
-        <div className="print:hidden text-center mb-8">
+    <main className="min-h-screen bg-[#FAF9F6] pb-20 pt-24 text-[#232A56] selection:bg-[#0F93B9]/20 selection:text-[#232A56] print:bg-white print:py-0">
+      <div className="mx-auto max-w-3xl px-4 sm:px-6">
+        {/* SECCIÓN 1: MENSAJE DE ÉXITO (oculto al imprimir) */}
+        <div className="mb-8 text-center print:hidden">
           <motion.div
-            initial={{ scale: 0.5, opacity: 0 }}
+            initial={{ scale: 0.7, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
-            className="inline-flex bg-emerald-100 text-emerald-600 p-4 rounded-full mb-4"
+            className="mb-4 inline-flex rounded-full bg-emerald-100 p-4 text-emerald-700"
           >
-            <CheckCircle size={48} />
+            <CheckCircle size={44} />
           </motion.div>
-          <h2 className="text-3xl font-black text-[#1a1f3c]">¡Tu pedido ha sido confirmado!</h2>
-          <p className="text-slate-500 mt-2">
-            Hemos registrado tu compra con éxito. A continuación puedes visualizar tu comprobante oficial.
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.22em] text-[#0F93B9]">
+            <Snowflake className="h-3.5 w-3.5 text-[#DD7126]" />
+            Orden registrada · Cadena de frío
+          </span>
+          <h1 className="mt-1.5 text-3xl font-semibold tracking-tight text-[#232A56] sm:text-4xl">
+            ¡Tu pedido ha sido confirmado!
+          </h1>
+          <p className="mx-auto mt-2 max-w-xl text-sm text-[#232A56]/65">
+            Hemos registrado tu compra con éxito. A continuación puedes
+            visualizar, imprimir o compartir tu comprobante.
           </p>
 
-          {/* Botones de acción */}
-          <div className="flex justify-center gap-4 mt-6">
-            <button onClick={handlePrint} className="bg-orange-500 text-white px-5 py-2.5 rounded-xl font-bold hover:bg-orange-600 transition-all flex items-center gap-2 shadow-md text-sm cursor-pointer">
-              <Printer size={18} /> Visualizar / Descargar PDF
+          <div className="mt-6 flex flex-wrap justify-center gap-3">
+            <button
+              type="button"
+              onClick={handlePrint}
+              className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-[#DD7126] px-5 py-2.5 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-[#232A56]"
+            >
+              <Printer size={16} /> Imprimir / Guardar PDF
             </button>
-            <Link to="/" className="bg-slate-200 text-slate-700 px-5 py-2.5 rounded-xl font-bold hover:bg-slate-300 transition-all flex items-center gap-2 text-sm">
-              <Home size={18} /> Ir al Inicio
+            <a
+              href={whatsappShareUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 rounded-full border border-[#0F93B9]/40 bg-white px-5 py-2.5 text-xs font-semibold text-[#0F93B9] transition-colors hover:bg-[#0F93B9] hover:text-white"
+            >
+              <MessageCircle size={16} /> Enviar por WhatsApp
+            </a>
+            <Link
+              to="/"
+              className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-xs font-semibold text-[#232A56] ring-1 ring-[#232A56]/15 transition-colors hover:border-[#232A56]"
+            >
+              <Home size={16} /> Ir al inicio
             </Link>
           </div>
         </div>
 
-        {/* SECCIÓN 2: FACTURA (Diseño responsivo y adaptado para impresión) */}
-        <motion.div
-          initial={{ opacity: 0, y: 15 }}
+        {/* SECCIÓN 2: FACTURA (adaptada para impresión) */}
+        <motion.article
+          initial={{ opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
-          className="bg-white p-8 md:p-12 rounded-3xl border border-slate-200/80 shadow-xl print:shadow-none print:border-none print:p-0"
+          className="overflow-hidden rounded-3xl bg-white shadow-lg ring-1 ring-[#232A56]/10 print:rounded-none print:shadow-none print:ring-0"
         >
-          {/* Encabezado: Nombre empresa y número de factura */}
-          <div className="flex flex-col sm:flex-row justify-between items-start gap-6 border-b border-slate-100 pb-8">
-            <div>
-              <h1 className="text-2xl font-black text-[#1a1f3c] tracking-tight">EXPOMAR GRUPO GRB</h1>
-              <p className="text-xs text-slate-400 mt-1">NIT: 900.123.456-1 | Cali, Valle del Cauca</p>
-            </div>
-            <div className="sm:text-right">
-              <span className="bg-orange-100 text-orange-700 px-3 py-1 rounded-full text-xs font-black uppercase inline-block mb-2 print:border">Factura de Venta</span>
-              <h3 className="text-lg font-black text-slate-800">FAC-{numero_pedido || id}</h3>
-              <p className="text-xs text-slate-400 mt-1">Fecha Emisión: {fecha_creacion ? new Date(fecha_creacion).toLocaleDateString("es-CO") : new Date().toLocaleDateString("es-CO")}</p>
+          <div className="bg-[#232A56] px-8 py-7 text-white print:bg-white print:px-0 print:py-4 print:text-[#232A56]">
+            <div className="flex flex-col items-start justify-between gap-6 sm:flex-row">
+              <div>
+                <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#0F93B9]">
+                  Comprobante electrónico
+                </p>
+                <h2 className="mt-1 text-2xl font-semibold tracking-tight">
+                  EXPOMAR GRUPO GRB
+                </h2>
+                <p className="mt-1 text-xs text-white/65 print:text-[#232A56]/65">
+                  NIT: 900.123.456-1 · Cali, Valle del Cauca
+                </p>
+              </div>
+              <div className="sm:text-right">
+                <span className="mb-2 inline-block rounded-full bg-[#DD7126] px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-white print:border print:border-[#232A56]/30 print:bg-transparent print:text-[#232A56]">
+                  Factura de venta
+                </span>
+                <p className="text-lg font-semibold tabular-nums">
+                  {invoiceCode}
+                </p>
+                <p className="mt-0.5 text-xs text-white/65 print:text-[#232A56]/65">
+                  Emisión:{" "}
+                  {fecha_creacion
+                    ? new Date(fecha_creacion).toLocaleDateString("es-CO")
+                    : new Date().toLocaleDateString("es-CO")}
+                </p>
+              </div>
             </div>
           </div>
 
-          {/* Datos de contacto y envío */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-8 py-8 border-b border-slate-100 text-sm">
-            <div>
-              <h4 className="font-bold text-slate-400 uppercase text-[10px] tracking-wider mb-2">Facturado a:</h4>
-              <p className="font-bold text-slate-800">{datos_envio?.nombre}</p>
-              <p className="text-slate-500">{datos_envio?.email}</p>
-              <p className="text-slate-500">Tel: {datos_envio?.telefono}</p>
-            </div>
-            <div>
-              <h4 className="font-bold text-slate-400 uppercase text-[10px] tracking-wider mb-2">Dirección de Entrega:</h4>
-              <p className="text-slate-700">{datos_envio?.direccion}</p>
-              <p className="text-slate-700">{datos_envio?.ciudad}, {datos_envio?.departamento}</p>
-            </div>
-          </div>
+          <div className="p-8 md:p-10 print:px-0 print:py-6">
+            {/* Datos de contacto y envío */}
+            <div className="grid grid-cols-1 gap-8 border-b border-[#232A56]/10 pb-8 text-sm sm:grid-cols-2">
+              <div>
+                <h3 className="mb-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#0F93B9]">
+                  Facturado a
+                </h3>
+                <p className="font-semibold text-[#232A56]">
+                  {datos_envio?.nombre}
+                </p>
+                <p className="text-[#232A56]/65">{datos_envio?.email}</p>
+                <p className="text-[#232A56]/65">
+                  Tel: {datos_envio?.telefono}
+                </p>
+                <p className="mt-2 text-xs text-[#232A56]/60">
+                  Método: <strong className="text-[#232A56]">{metodoPagoTexto}</strong>
+                </p>
+              </div>
 
-          {/* Tabla de artículos */}
-          <div className="py-8">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="border-b border-slate-200 text-xs font-bold text-slate-400 uppercase">
-                  <th className="pb-3">Producto</th>
-                  <th className="pb-3 text-center">Cant.</th>
-                  <th className="pb-3 text-right">Unitario</th>
-                  <th className="pb-3 text-right">Total</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 text-sm">
-                {items?.map((item, index) => (
-                  <tr key={item.id || index}>
-                    <td className="py-4 font-medium text-slate-800">{item.producto_nombre}</td>
-                    <td className="py-4 text-center">{item.cantidad}</td>
-                    <td className="py-4 text-right">${parseFloat(item.precio_unitario).toLocaleString("es-CO")}</td>
-                    <td className="py-4 text-right font-bold text-slate-900">${(parseFloat(item.precio_unitario) * item.cantidad).toLocaleString("es-CO")}</td>
+              <div>
+                <h3 className="mb-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#0F93B9]">
+                  Dirección de entrega
+                </h3>
+                <p className="text-[#232A56]/80">{datos_envio?.direccion}</p>
+                <p className="text-[#232A56]/80">
+                  {datos_envio?.ciudad}, {datos_envio?.departamento}
+                </p>
+                {datos_envio?.notasEntrega && (
+                  <p className="mt-2 rounded-xl bg-[#FAF9F6] px-3 py-2 text-xs text-[#232A56]/70 ring-1 ring-[#232A56]/10">
+                    Nota: {datos_envio.notasEntrega}
+                  </p>
+                )}
+              </div>
+            </div>
+
+            {/* Tabla de artículos */}
+            <div className="py-8">
+              <table className="w-full border-collapse text-left">
+                <thead>
+                  <tr className="border-b border-[#232A56]/15 text-[11px] font-semibold uppercase tracking-wider text-[#232A56]/55">
+                    <th className="pb-3">Producto</th>
+                    <th className="pb-3 text-center">Cant.</th>
+                    <th className="pb-3 text-right">Unitario</th>
+                    <th className="pb-3 text-right">Total</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="divide-y divide-[#232A56]/10 text-sm">
+                  {items?.map((item, index) => {
+                    const unit = Number(item.precio_unitario || 0);
+                    const qty = Number(item.cantidad || 1);
+                    return (
+                      <tr key={item.id || index}>
+                        <td className="py-4 font-medium text-[#232A56]">
+                          {item.producto_nombre}
+                        </td>
+                        <td className="py-4 text-center tabular-nums text-[#232A56]/80">
+                          {qty}
+                        </td>
+                        <td className="py-4 text-right tabular-nums text-[#232A56]/80">
+                          ${unit.toLocaleString("es-CO")}
+                        </td>
+                        <td className="py-4 text-right font-semibold tabular-nums text-[#232A56]">
+                          ${(unit * qty).toLocaleString("es-CO")}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
 
-          {/* Totales finales */}
-          <div className="border-t border-slate-200 pt-6 flex justify-end">
-            <div className="w-full sm:w-64 space-y-3 text-sm">
-              <div className="flex justify-between"><span>Subtotal</span><span>${subtotalReal.toLocaleString("es-CO")}</span></div>
-              <div className="flex justify-between"><span>Envío</span><span>{envioReal <= 0 ? "Gratis" : `$${envioReal.toLocaleString("es-CO")}`}</span></div>
-              <div className="border-t pt-3 flex justify-between font-bold text-base"><span>Total Pagado</span><span>${totalPagado.toLocaleString("es-CO")} COP</span></div>
+            {/* Totales finales */}
+            <div className="flex justify-end border-t border-[#232A56]/15 pt-6">
+              <div className="w-full space-y-3 text-sm sm:w-72">
+                <div className="flex justify-between text-[#232A56]/75">
+                  <span>Subtotal</span>
+                  <span className="font-medium tabular-nums text-[#232A56]">
+                    ${subtotalReal.toLocaleString("es-CO")}
+                  </span>
+                </div>
+                <div className="flex justify-between text-[#232A56]/75">
+                  <span>Envío</span>
+                  <span className="font-medium tabular-nums text-[#232A56]">
+                    {envioReal <= 0
+                      ? "Gratis"
+                      : `$${envioReal.toLocaleString("es-CO")}`}
+                  </span>
+                </div>
+                {descuentoReal > 0 && (
+                  <div className="flex justify-between text-xs font-semibold text-[#0F93B9]">
+                    <span>
+                      Cupón {cupon?.codigo ? `(${cupon.codigo})` : ""}
+                    </span>
+                    <span className="tabular-nums">
+                      -${descuentoReal.toLocaleString("es-CO")}
+                    </span>
+                  </div>
+                )}
+                <div className="flex items-baseline justify-between border-t border-dashed border-[#232A56]/20 pt-3 text-base font-semibold text-[#232A56]">
+                  <span>Total pagado</span>
+                  <span className="text-xl tabular-nums text-[#DD7126]">
+                    ${totalPagado.toLocaleString("es-CO")} COP
+                  </span>
+                </div>
+              </div>
             </div>
           </div>
-        </motion.div>
+        </motion.article>
       </div>
-    </div>
+    </main>
   );
 }

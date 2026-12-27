@@ -12,8 +12,11 @@ from .views import (
     RecetaViewSet,
     ValidarCuponView,
     RegistrarSuscripcionView,
-    CrearPedidoView, SolicitarRecuperacionView, ConfirmarRecuperacionView, GoogleLoginView
+    SolicitarRecuperacionView,
+    ConfirmarRecuperacionView,
+    GoogleLoginView,
 )
+
 
 def politica_privacidad(request):
     return HttpResponse(
@@ -22,30 +25,29 @@ def politica_privacidad(request):
         "únicamente para autenticar usuarios y gestionar pedidos dentro de la plataforma.</p>"
     )
 
-# Configuración del Router automático de DRF
+
 router = DefaultRouter()
-router.register(r'banners', BannerViewSet, basename='banner')
-router.register(r'productos', ProductCatalogViewSet, basename='producto')
-router.register(r'categorias', CategoryViewSet, basename='categoria')
-router.register(r'pedidos', OrderViewSet, basename='pedido')
-router.register(r'recetas', RecetaViewSet, basename='receta')
-router.register(r'pedidos', OrderViewSet, basename='pedidos')
+router.register(r"banners", BannerViewSet, basename="banner")
+router.register(r"productos", ProductCatalogViewSet, basename="producto")
+router.register(r"categorias", CategoryViewSet, basename="categoria")
+router.register(r"pedidos", OrderViewSet, basename="pedido")
+router.register(r"recetas", RecetaViewSet, basename="receta")
 
 urlpatterns = [
     # Rutas del Router de DRF
-    path('', include(router.urls)),
+    path("", include(router.urls)),
 
-    path('pedidos/', CrearPedidoView.as_view(), name='crear-pedido'),
+    # Pedidos (si quieres mantener esta vista explícita)
+    path("pedidos/crear/", CrearPedidoView.as_view(), name="crear-pedido"),
 
-    # Rutas de Autenticación
-    path('auth/register/', AuthRegisterView.as_view(), name='auth_register'),
-    path('auth/login/', AuthVerifyView.as_view(), name='auth_login'),
+    # Autenticación
+    path("auth/register/", AuthRegisterView.as_view(), name="auth_register"),
+    path("auth/login/", AuthVerifyView.as_view(), name="auth_login"),
+    path("auth/google/", GoogleLoginView.as_view(), name="google-login"),
+    path("auth/password-reset/request/", SolicitarRecuperacionView.as_view(), name="password-reset-request"),
+    path("auth/password-reset/confirm/", ConfirmarRecuperacionView.as_view(), name="password-reset-confirm"),
 
-    # Rutas de Funcionalidades del Ecommerce (Cupones y Suscripciones)
-    path('api/validar-cupon/', ValidarCuponView.as_view(), name='validar-cupon'),
-    path('api/suscripcion/', RegistrarSuscripcionView.as_view(), name='suscripcion'),
-    path('auth/password-reset/request/', SolicitarRecuperacionView.as_view(), name='password-reset-request'),
-    path('auth/password-reset/confirm/', ConfirmarRecuperacionView.as_view(), name='password-reset-confirm'),
-    path("api/auth/google/", GoogleLoginView.as_view(), name="google-login"),
-
+    # Funcionalidades del Ecommerce
+    path("validar-cupon/", ValidarCuponView.as_view(), name="validar-cupon"),
+    path("suscripcion/", RegistrarSuscripcionView.as_view(), name="suscripcion"),
 ]
