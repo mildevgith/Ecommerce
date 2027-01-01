@@ -47,7 +47,7 @@ export default function Productos() {
   const [sortBy, setSortBy] = useState("relevantes");
   const [localSearch, setLocalSearch] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
-  const productsPerPage = 9;
+  const productsPerPage = 12;
 
   // INTERACCIÓN RÁPIDA
   const [addedId, setAddedId] = useState(null);
@@ -170,48 +170,50 @@ export default function Productos() {
   return (
     <main className="min-h-screen bg-[#FAF9F6] text-[#232A56] selection:bg-[#0F93B9]/20 selection:text-[#232A56]">
       {/* =================================================================
-          1. HERO EDITORIAL CON FOTOGRAFÍA HD NÍTIDA
+          1. HERO EDITORIAL ALINEADO AL CONTENEDOR
       ================================================================= */}
-      <section className="relative flex min-h-[300px] w-full items-end overflow-hidden bg-[#232A56] py-14 md:min-h-[340px] md:py-16">
-        <img
-          src={HERO_BANNER_HD}
-          alt="Selección de pescados y mariscos de exportación"
-          onError={(e) => {
-            e.currentTarget.src = mix;
-          }}
-          className="absolute inset-0 h-full w-full object-cover object-center contrast-105 saturate-110"
-        />
-        <div className="absolute inset-0 bg-gradient-to-r from-[#232A56]/90 via-[#232A56]/55 to-transparent" />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#232A56]/75 via-transparent to-transparent" />
+      <div className="mx-auto max-w-7xl px-6 pt-6 md:pt-8">
+        <section className="relative flex min-h-[290px] w-full items-end overflow-hidden rounded-3xl bg-[#232A56] px-6 py-10 ring-1 ring-[#232A56]/10 md:min-h-[340px] md:px-10 md:py-12">
+          <img
+            src={HERO_BANNER_HD}
+            alt="Selección de pescados y mariscos de exportación"
+            onError={(e) => {
+              e.currentTarget.src = mix;
+            }}
+            className="absolute inset-0 h-full w-full object-cover object-center contrast-105 saturate-110"
+          />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#232A56]/92 via-[#232A56]/60 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#232A56]/80 via-transparent to-transparent" />
 
-        <div className="relative z-10 mx-auto flex w-full max-w-7xl flex-col justify-between gap-6 px-6 md:flex-row md:items-end">
-          <div className="max-w-2xl">
-            <span className="mb-3 inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.22em] text-[#0F93B9]">
-              <Snowflake className="h-3.5 w-3.5" />
-              Catálogo Comercial · Cali
-            </span>
-            <h1 className="text-3xl font-semibold tracking-tight text-white sm:text-4xl md:text-5xl">
-              {searchTerm
-                ? `Resultados para "${searchTerm}"`
-                : "Proteínas marinas de grado exportación."}
-            </h1>
-            <p className="mt-3 max-w-xl text-sm text-white/85 md:text-base">
-              Cortes calibrados, trazabilidad y despacho refrigerado para
-              cocinas profesionales y hogares exigentes.
-            </p>
-          </div>
+          <div className="relative z-10 flex w-full flex-col justify-between gap-6 md:flex-row md:items-end">
+            <div className="max-w-2xl">
+              <span className="mb-3 inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.22em] text-[#0F93B9]">
+                <Snowflake className="h-3.5 w-3.5" />
+                Catálogo Comercial · Cali
+              </span>
+              <h1 className="text-3xl font-semibold tracking-tight text-white sm:text-4xl md:text-5xl">
+                {searchTerm
+                  ? `Resultados para "${searchTerm}"`
+                  : "Proteínas marinas de grado exportación."}
+              </h1>
+              <p className="mt-3 max-w-xl text-sm text-white/85 md:text-base">
+                Cortes calibrados, trazabilidad y despacho refrigerado para
+                cocinas profesionales y hogares exigentes.
+              </p>
+            </div>
 
-          <div className="inline-flex w-fit items-center gap-2 rounded-full bg-[#232A56]/80 px-4 py-2 text-xs font-medium text-white backdrop-blur-md ring-1 ring-white/20">
-            <ShieldCheck className="h-4 w-4 text-[#0F93B9]" />
-            Trazabilidad y frío -18 °C
+            <div className="inline-flex w-fit shrink-0 items-center gap-2 rounded-full bg-[#232A56]/85 px-4 py-2 text-xs font-medium text-white backdrop-blur-md ring-1 ring-white/20">
+              <ShieldCheck className="h-4 w-4 text-[#0F93B9]" />
+              Trazabilidad y frío -18 °C
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      </div>
 
       {/* =================================================================
           2. BARRA DE FILTROS Y ORDENAMIENTO
       ================================================================= */}
-      <section className="sticky top-[80px] z-30 border-b border-[#232A56]/10 bg-[#FAF9F6]/95 backdrop-blur-md">
+      <section className="sticky top-[72px] z-30 mt-6 border-y border-[#232A56]/10 bg-[#FAF9F6]/95 backdrop-blur-md md:top-[80px]">
         <div className="mx-auto flex max-w-7xl flex-col gap-4 px-6 py-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex items-center gap-2 overflow-x-auto pb-1 lg:pb-0">
             <button
@@ -219,7 +221,7 @@ export default function Productos() {
               className={`shrink-0 rounded-full px-4 py-2 text-xs font-medium transition-all ${
                 selectedCategory === "todas"
                   ? "bg-[#232A56] text-white"
-                  : "bg-white text-[#232A56]/75 ring-1 ring-[#232A56]/15 hover:text-[#0F93B9]"
+                  : "bg-white text-[#232A56]/75 ring-1 ring-[#232A56]/15 hover:bg-[#0F93B9]/10 hover:text-[#0F93B9]"
               }`}
             >
               Todas ({productos.length})
@@ -243,7 +245,7 @@ export default function Productos() {
                 className={`shrink-0 rounded-full px-4 py-2 text-xs font-medium transition-all ${
                   String(selectedCategory) === String(cat.id)
                     ? "bg-[#232A56] text-white"
-                    : "bg-white text-[#232A56]/75 ring-1 ring-[#232A56]/15 hover:text-[#0F93B9]"
+                    : "bg-white text-[#232A56]/75 ring-1 ring-[#232A56]/15 hover:bg-[#0F93B9]/10 hover:text-[#0F93B9]"
                 }`}
               >
                 {cat.nombre}
@@ -290,7 +292,7 @@ export default function Productos() {
       </section>
 
       {/* =================================================================
-          3. GRILLA DE PRODUCTOS (Pie Editorial Balanceado)
+          3. GRILLA DE PRODUCTOS (UNIFORME CON HOME: 4 COLUMNAS)
       ================================================================= */}
       <section className="mx-auto max-w-7xl px-6 py-12 md:py-16">
         {searchTerm && (
@@ -338,14 +340,25 @@ export default function Productos() {
           </div>
         ) : (
           <>
-            <div className="grid grid-cols-1 gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
               {currentProducts.map((producto) => {
+                const regular = Number(producto?.precio || 0);
+                const oferta = Number(producto?.precio_oferta || 0);
                 const hasOffer =
-                  producto.en_oferta || producto.precio_oferta != null;
+                  (producto.en_oferta || producto.precio_oferta != null) &&
+                  (oferta > 0 ? oferta < regular || regular === 0 : true);
+                const priceToShow =
+                  producto.precio_oferta != null && oferta > 0
+                    ? oferta
+                    : regular;
+                const discountPct =
+                  oferta > 0 && regular > 0 && oferta < regular
+                    ? Math.round(((regular - oferta) / regular) * 100)
+                    : 0;
                 const isAdded = addedId === producto.id;
                 const categoryLabel =
                   producto.categoria?.nombre || "Línea marina";
-                const unitLabel = producto.unidad || "lb / kg";
+                const unitLabel = producto.unidad || "kg";
 
                 return (
                   <motion.article
@@ -355,9 +368,9 @@ export default function Productos() {
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.3 }}
                     onClick={() => setProductoSeleccionado(producto)}
-                    className="group cursor-pointer select-none"
+                    className="group flex cursor-pointer select-none flex-col overflow-hidden rounded-3xl bg-white ring-1 ring-[#232A56]/10 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg hover:ring-[#232A56]/20"
                   >
-                    <div className="relative aspect-[4/4.3] w-full overflow-hidden rounded-3xl bg-[#232A56]/5 ring-1 ring-[#232A56]/10">
+                    <div className="relative aspect-[4/3.6] w-full overflow-hidden bg-[#232A56]/5">
                       <img
                         src={getImageUrl(producto.imagen)}
                         alt={producto.nombre}
@@ -368,9 +381,13 @@ export default function Productos() {
                         }}
                       />
 
+                      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#232A56]/35 via-transparent to-transparent" />
+
                       {hasOffer && (
                         <span className="absolute left-3.5 top-3.5 rounded-full bg-[#DD7126] px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-white shadow-sm">
-                          Oferta
+                          {discountPct > 0
+                            ? `-${discountPct}% oferta`
+                            : "Oferta"}
                         </span>
                       )}
 
@@ -378,7 +395,7 @@ export default function Productos() {
                         type="button"
                         onClick={(e) => handleQuickAdd(e, producto)}
                         aria-label={`Añadir ${producto.nombre} al carrito`}
-                        className={`absolute bottom-3.5 right-3.5 flex h-11 w-11 items-center justify-center rounded-full shadow-lg transition-all duration-300 ${
+                        className={`absolute bottom-3.5 right-3.5 flex h-10 w-10 items-center justify-center rounded-full shadow-lg transition-all duration-300 ${
                           isAdded
                             ? "scale-110 bg-[#0F93B9] text-white"
                             : "bg-white/95 text-[#232A56] backdrop-blur-md hover:scale-105 hover:bg-[#DD7126] hover:text-white"
@@ -392,44 +409,40 @@ export default function Productos() {
                       </button>
                     </div>
 
-                    <div className="mt-3.5 flex items-start justify-between gap-4 px-0.5">
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#0F93B9]">
+                    <div className="flex flex-1 flex-col justify-between p-4">
+                      <div>
+                        <div className="flex items-center justify-between gap-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#0F93B9]">
                           <span className="truncate">{categoryLabel}</span>
-                          <span className="text-[#232A56]/25">•</span>
-                          <span className="shrink-0 text-[#232A56]/55">
+                          <span className="shrink-0 rounded-full bg-[#FAF9F6] px-2 py-0.5 text-[#232A56]/70 ring-1 ring-[#232A56]/10">
                             -18 °C
                           </span>
                         </div>
 
-                        <h3 className="mt-1 truncate text-[15px] font-semibold tracking-tight text-[#232A56] transition-colors group-hover:text-[#DD7126] md:text-base">
+                        <h3 className="mt-2 line-clamp-1 text-[15px] font-semibold tracking-tight text-[#232A56] transition-colors group-hover:text-[#DD7126] md:text-base">
                           {producto.nombre}
                         </h3>
 
-                        <p className="mt-1 truncate text-xs text-[#232A56]/60">
+                        <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[#232A56]/60">
                           {getCardSpec(producto)}
                         </p>
                       </div>
 
-                      <div className="shrink-0 text-right leading-tight">
-                        <div className="flex items-baseline justify-end gap-1.5">
-                          {producto.precio_oferta && (
-                            <span className="text-[11px] font-medium text-[#232A56]/40 line-through">
-                              ${Number(producto.precio).toLocaleString("es-CO")}
-                            </span>
-                          )}
+                      <div className="mt-4 flex items-baseline justify-between border-t border-[#232A56]/10 pt-3">
+                        <div className="flex items-baseline gap-1.5">
                           <span
-                            className={`text-base font-semibold tabular-nums ${
+                            className={`text-lg font-semibold tabular-nums ${
                               hasOffer ? "text-[#DD7126]" : "text-[#232A56]"
                             }`}
                           >
-                            $
-                            {Number(
-                              producto.precio_oferta || producto.precio
-                            ).toLocaleString("es-CO")}
+                            ${priceToShow.toLocaleString("es-CO")}
                           </span>
+                          {producto.precio_oferta && oferta < regular && (
+                            <span className="text-[11px] font-medium tabular-nums text-[#232A56]/40 line-through">
+                              ${regular.toLocaleString("es-CO")}
+                            </span>
+                          )}
                         </div>
-                        <span className="mt-0.5 block text-[11px] text-[#232A56]/50">
+                        <span className="text-[11px] font-medium text-[#232A56]/55">
                           / {unitLabel}
                         </span>
                       </div>
@@ -517,7 +530,7 @@ export default function Productos() {
                   </p>
 
                   <div className="mt-6 flex items-baseline gap-2.5">
-                    <span className="text-3xl font-semibold text-[#DD7126]">
+                    <span className="text-3xl font-semibold tabular-nums text-[#DD7126]">
                       $
                       {Number(
                         productoSeleccionado.precio_oferta ||
@@ -525,7 +538,7 @@ export default function Productos() {
                       ).toLocaleString("es-CO")}
                     </span>
                     {productoSeleccionado.precio_oferta && (
-                      <span className="text-sm text-[#232A56]/40 line-through">
+                      <span className="text-sm tabular-nums text-[#232A56]/40 line-through">
                         $
                         {Number(productoSeleccionado.precio).toLocaleString(
                           "es-CO"

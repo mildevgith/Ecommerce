@@ -98,7 +98,7 @@ export default function Footer() {
                 <Facebook size={17} />
               </a>
               <a
-                href="#"
+                href="https://www.instagram.com/expomarket.co/"
                 aria-label="Instagram Expomarket"
                 className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 text-white/75 transition-all hover:border-[#DD7126] hover:bg-[#DD7126] hover:text-white"
               >

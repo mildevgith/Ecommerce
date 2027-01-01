@@ -198,58 +198,60 @@ export default function Ofertas() {
 
   return (
     <main className="min-h-screen bg-[#FAF9F6] pb-20 text-[#232A56] selection:bg-[#0F93B9]/20 selection:text-[#232A56]">
-      <section className="relative overflow-hidden bg-[#232A56] py-12 text-white md:py-16">
-        <img
-          src={HERO_OFERTAS_HD}
-          alt="Ofertas en pescados y mariscos Expomarket"
-          onError={(e) => {
-            e.currentTarget.src = mix;
-          }}
-          className="absolute inset-0 h-full w-full object-cover object-center opacity-40 contrast-105"
-        />
-        <div className="absolute inset-0 bg-gradient-to-r from-[#232A56]/95 via-[#232A56]/75 to-[#232A56]/45" />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#232A56]/80 via-transparent to-transparent" />
+      <div className="mx-auto max-w-7xl px-6 pt-6 md:pt-8">
+        <section className="relative overflow-hidden rounded-3xl bg-[#232A56] px-6 py-10 text-white ring-1 ring-[#232A56]/10 md:px-10 md:py-14">
+          <img
+            src={HERO_OFERTAS_HD}
+            alt="Ofertas en pescados y mariscos Expomarket"
+            onError={(e) => {
+              e.currentTarget.src = mix;
+            }}
+            className="absolute inset-0 h-full w-full object-cover object-center opacity-40 contrast-105"
+          />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#232A56]/95 via-[#232A56]/75 to-[#232A56]/45" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#232A56]/80 via-transparent to-transparent" />
 
-        <div className="relative z-10 mx-auto max-w-7xl px-6">
-          <Link
-            to="/"
-            className="mb-6 inline-flex items-center gap-2 text-xs font-medium text-white/80 transition-colors hover:text-[#0F93B9]"
-          >
-            <ArrowLeft size={15} /> Volver al inicio
-          </Link>
+          <div className="relative z-10">
+            <Link
+              to="/"
+              className="mb-6 inline-flex items-center gap-2 text-xs font-medium text-white/80 transition-colors hover:text-[#0F93B9]"
+            >
+              <ArrowLeft size={15} /> Volver al inicio
+            </Link>
 
-          <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
-            <div className="max-w-2xl">
-              <span className="mb-3 inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.22em] text-[#DD7126]">
-                <Flame className="h-3.5 w-3.5" />
-                Promociones activas · Cadena de frío
-              </span>
-              <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl md:text-5xl">
-                Ofertas de temporada en cortes seleccionados.
-              </h1>
-              <p className="mt-3 max-w-xl text-sm text-white/85 md:text-base">
-                Precios especiales sincronizados con inventario real para hogar y
-                abastecimiento en Cali.
-              </p>
-            </div>
+            <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
+              <div className="max-w-2xl">
+                <span className="mb-3 inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.22em] text-[#DD7126]">
+                  <Flame className="h-3.5 w-3.5" />
+                  Promociones activas · Cadena de frío
+                </span>
+                <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl md:text-5xl">
+                  Ofertas de temporada en cortes seleccionados.
+                </h1>
+                <p className="mt-3 max-w-xl text-sm text-white/85 md:text-base">
+                  Precios especiales sincronizados con inventario real para hogar
+                  y abastecimiento en Cali.
+                </p>
+              </div>
 
-            <div className="flex flex-wrap items-center gap-3">
-              {maxDiscount > 0 && (
-                <div className="inline-flex items-center gap-2 rounded-full bg-[#DD7126] px-4 py-2 text-xs font-semibold text-white shadow-sm">
-                  <Percent className="h-3.5 w-3.5" />
-                  Hasta {maxDiscount}% OFF
+              <div className="flex flex-wrap items-center gap-3">
+                {maxDiscount > 0 && (
+                  <div className="inline-flex items-center gap-2 rounded-full bg-[#DD7126] px-4 py-2 text-xs font-semibold text-white shadow-sm">
+                    <Percent className="h-3.5 w-3.5" />
+                    Hasta {maxDiscount}% OFF
+                  </div>
+                )}
+                <div className="inline-flex items-center gap-2 rounded-full bg-[#232A56]/85 px-4 py-2 text-xs font-medium text-white backdrop-blur-md ring-1 ring-white/20">
+                  <ShieldCheck className="h-4 w-4 text-[#0F93B9]" />
+                  {ofertas.length} {ofertas.length === 1 ? "oferta" : "ofertas"}
                 </div>
-              )}
-              <div className="inline-flex items-center gap-2 rounded-full bg-[#232A56]/80 px-4 py-2 text-xs font-medium text-white backdrop-blur-md ring-1 ring-white/20">
-                <ShieldCheck className="h-4 w-4 text-[#0F93B9]" />
-                {ofertas.length} {ofertas.length === 1 ? "oferta" : "ofertas"}
               </div>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
+      </div>
 
-      <section className="sticky top-[80px] z-30 border-b border-[#232A56]/10 bg-[#FAF9F6]/95 backdrop-blur-md">
+      <section className="sticky top-[72px] z-30 mt-6 border-y border-[#232A56]/10 bg-[#FAF9F6]/95 backdrop-blur-md md:top-[80px]">
         <div className="mx-auto flex max-w-7xl flex-col gap-4 px-6 py-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex items-center gap-2 overflow-x-auto pb-1 lg:pb-0">
             <button
@@ -258,7 +260,7 @@ export default function Ofertas() {
               className={`shrink-0 rounded-full px-4 py-2 text-xs font-medium transition-all ${
                 selectedCategory === "todas"
                   ? "bg-[#232A56] text-white"
-                  : "bg-white text-[#232A56]/75 ring-1 ring-[#232A56]/15 hover:text-[#0F93B9]"
+                  : "bg-white text-[#232A56]/75 ring-1 ring-[#232A56]/15 hover:bg-[#0F93B9]/10 hover:text-[#0F93B9]"
               }`}
             >
               Todas ({ofertas.length})
@@ -272,7 +274,7 @@ export default function Ofertas() {
                 className={`shrink-0 rounded-full px-4 py-2 text-xs font-medium transition-all ${
                   String(selectedCategory) === String(cat.id)
                     ? "bg-[#232A56] text-white"
-                    : "bg-white text-[#232A56]/75 ring-1 ring-[#232A56]/15 hover:text-[#0F93B9]"
+                    : "bg-white text-[#232A56]/75 ring-1 ring-[#232A56]/15 hover:bg-[#0F93B9]/10 hover:text-[#0F93B9]"
                 }`}
               >
                 {cat.nombre}
@@ -359,7 +361,7 @@ export default function Ofertas() {
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {filteredOffers.map((producto) => {
               const {
                 regular,
@@ -380,9 +382,9 @@ export default function Ofertas() {
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.3 }}
                   onClick={() => setSelectedOffer(producto)}
-                  className="group cursor-pointer select-none"
+                  className="group flex cursor-pointer select-none flex-col overflow-hidden rounded-3xl bg-white ring-1 ring-[#232A56]/10 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg hover:ring-[#232A56]/20"
                 >
-                  <div className="relative aspect-[4/4.3] w-full overflow-hidden rounded-3xl bg-[#232A56]/5 ring-1 ring-[#232A56]/10">
+                  <div className="relative aspect-[4/3.6] w-full overflow-hidden bg-[#232A56]/5">
                     <img
                       src={getImageUrl(producto.imagen)}
                       alt={producto.nombre}
@@ -393,6 +395,8 @@ export default function Ofertas() {
                       }}
                     />
 
+                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#232A56]/35 via-transparent to-transparent" />
+
                     <span className="absolute left-3.5 top-3.5 rounded-full bg-[#DD7126] px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-white shadow-sm">
                       {percent > 0 ? `-${percent}% OFF` : "Oferta"}
                     </span>
@@ -401,7 +405,7 @@ export default function Ofertas() {
                       type="button"
                       onClick={(e) => handleQuickAdd(e, producto)}
                       aria-label={`Añadir ${producto.nombre} al carrito`}
-                      className={`absolute bottom-3.5 right-3.5 flex h-11 w-11 items-center justify-center rounded-full shadow-lg transition-all duration-300 ${
+                      className={`absolute bottom-3.5 right-3.5 flex h-10 w-10 items-center justify-center rounded-full shadow-lg transition-all duration-300 ${
                         isAdded
                           ? "scale-110 bg-[#0F93B9] text-white"
                           : "bg-white/95 text-[#232A56] backdrop-blur-md hover:scale-105 hover:bg-[#DD7126] hover:text-white"
@@ -415,35 +419,36 @@ export default function Ofertas() {
                     </button>
                   </div>
 
-                  <div className="mt-3.5 flex items-start justify-between gap-3 px-0.5">
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#0F93B9]">
+                  <div className="flex flex-1 flex-col justify-between p-4">
+                    <div>
+                      <div className="flex items-center justify-between gap-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#0F93B9]">
                         <span className="truncate">{categoryLabel}</span>
-                        <span className="text-[#232A56]/25">•</span>
-                        <span className="shrink-0 text-[#232A56]/55">-18 °C</span>
+                        <span className="shrink-0 rounded-full bg-[#FAF9F6] px-2 py-0.5 text-[#232A56]/70 ring-1 ring-[#232A56]/10">
+                          -18 °C
+                        </span>
                       </div>
 
-                      <h3 className="mt-1 truncate text-[15px] font-semibold tracking-tight text-[#232A56] transition-colors group-hover:text-[#DD7126]">
+                      <h3 className="mt-2 line-clamp-1 text-[15px] font-semibold tracking-tight text-[#232A56] transition-colors group-hover:text-[#DD7126]">
                         {producto.nombre}
                       </h3>
 
-                      <p className="mt-1 truncate text-xs text-[#232A56]/60">
+                      <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[#232A56]/60">
                         {getCardSpec(producto)}
                       </p>
                     </div>
 
-                    <div className="shrink-0 text-right leading-tight">
-                      <div className="flex items-baseline justify-end gap-1.5">
+                    <div className="mt-4 flex items-baseline justify-between border-t border-[#232A56]/10 pt-3">
+                      <div className="flex items-baseline gap-1.5">
+                        <span className="text-lg font-semibold tabular-nums text-[#DD7126]">
+                          ${effectivePrice.toLocaleString("es-CO")}
+                        </span>
                         {hasOfferPrice && (
                           <span className="text-[11px] font-medium tabular-nums text-[#232A56]/40 line-through">
                             ${regular.toLocaleString("es-CO")}
                           </span>
                         )}
-                        <span className="text-base font-semibold tabular-nums text-[#DD7126]">
-                          ${effectivePrice.toLocaleString("es-CO")}
-                        </span>
                       </div>
-                      <span className="mt-0.5 block text-[11px] text-[#232A56]/50">
+                      <span className="text-[11px] font-medium text-[#232A56]/55">
                         {savings > 0
                           ? `Ahorras $${savings.toLocaleString("es-CO")}`
                           : `/ ${unitLabel}`}
@@ -486,6 +491,10 @@ export default function Ofertas() {
                   src={getImageUrl(selectedOffer.imagen)}
                   alt={selectedOffer.nombre}
                   className="h-full w-full object-cover"
+                  onError={(e) => {
+                    e.currentTarget.src =
+                      "https://via.placeholder.com/600x600?text=Expomarket";
+                  }}
                 />
               </div>
 
