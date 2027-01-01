@@ -13,7 +13,11 @@ GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID")
 
 DEBUG = os.getenv("DEBUG", "False") == "True"
 
-ALLOWED_HOSTS = os.getenv("ALLOWED_HOSTS", "127.0.0.1,localhost,.onrender.com").split(",")
+ALLOWED_HOSTS = [
+    h.strip()
+    for h in os.getenv("ALLOWED_HOSTS", "127.0.0.1,localhost,.onrender.com").split(",")
+    if h.strip()
+]
 
 
 INSTALLED_APPS = [
@@ -98,6 +102,7 @@ CORS_ALLOW_ALL_ORIGINS = True
 
 
 CORS_ALLOWED_ORIGINS = [
+    "https://ecommerceexpomar.vercel.app",
     "https://ecommerce-expomar-12.vercel.app",
     "https://expomarket-pescados-mariscos.netlify.app",
     "http://localhost:5173",
@@ -108,7 +113,8 @@ CSRF_TRUSTED_ORIGINS = [
     "http://localhost:5173",
     "http://127.0.0.1:5173",
     "https://ecommerce-dsr6.onrender.com",
-    "https://ecommerce-expomar-12.vercel.app"
+    "https://ecommerceexpomar.vercel.app",
+    "https://ecommerce-expomar-12.vercel.app",
 ]
 
 
@@ -123,13 +129,29 @@ REST_FRAMEWORK = {
 }
 
 
-EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
-EMAIL_HOST = 'smtp.gmail.com'
-EMAIL_PORT = 587
-EMAIL_USE_TLS = True
-EMAIL_HOST_USER = os.getenv("EMAIL_USER")
-EMAIL_HOST_PASSWORD = os.getenv("EMAIL_PASS")
-DEFAULT_FROM_EMAIL = f'EXPOMARKET <{EMAIL_HOST_USER}>'
+# Backend SMTP compatible con Render (EMAIL_HOST_*) y local (EMAIL_USER / EMAIL_PASS)
+_raw_email_port = (os.getenv("EMAIL_PORT") or "587").strip()
+_raw_email_password = (
+    os.getenv("EMAIL_HOST_PASSWORD")
+    or os.getenv("EMAIL_PASS")
+    or ""
+).replace(" ", "")
+
+EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
+EMAIL_HOST = (os.getenv("EMAIL_HOST") or "smtp.gmail.com").strip()
+EMAIL_PORT = int(_raw_email_port) if _raw_email_port.isdigit() else 587
+EMAIL_USE_TLS = (os.getenv("EMAIL_USE_TLS") or "True").strip().lower() == "true"
+EMAIL_HOST_USER = (
+    os.getenv("EMAIL_HOST_USER")
+    or os.getenv("EMAIL_USER")
+    or ""
+).strip()
+EMAIL_HOST_PASSWORD = _raw_email_password
+DEFAULT_FROM_EMAIL = (
+    os.getenv("DEFAULT_FROM_EMAIL")
+    or (f"EXPOMARKET <{EMAIL_HOST_USER}>" if EMAIL_HOST_USER else "EXPOMARKET <no-reply@expomarket.local>")
+).strip()
+EMAIL_TIMEOUT = 15
 
 JAZZMIN_SETTINGS = {
     "site_logo": "tienda/img/logo.png",
@@ -181,6 +203,3 @@ JAZZMIN_UI_TWEAKS = {
     "theme": "litera",
 }
 LANGUAGE_CODE = 'es-CO'
-
-
-
